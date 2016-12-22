@@ -492,6 +492,22 @@ test('isBuffer()', function (t) {
     t.end();
 });
 
+test('isPrimitive()', function (t) {
+    var primitives = [void undefined, null, true, false, 0, -0, 1, NaN, Infinity, '', 'a'];
+    if (typeof Symbol === 'function' && typeof Symbol() === 'symbol') {
+        primitives[primitives.length] = Symbol('a');
+    }
+    forEach(primitives, function (primitive) {
+        t.equal(utils.isPrimitive(primitive), true, inspect(primitive) + ' is a primitive');
+    });
+
+    forEach([{}, Object('a'), Object(1), Object(true), new Date(), function () {}, [], /a/g], function (nonPrimitive) {
+        t.equal(utils.isPrimitive(nonPrimitive), false, inspect(nonPrimitive) + ' is not a primitive');
+    });
+
+    t.end();
+});
+
 test('isRegExp()', function (t) {
     t.equal(utils.isRegExp(/a/g), true, 'RegExp is a RegExp');
     t.equal(utils.isRegExp(new RegExp('a', 'g')), true, 'new RegExp is a RegExp');
