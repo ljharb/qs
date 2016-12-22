@@ -597,3 +597,15 @@ test('isBuffer()', function (t) {
     t.equal(utils.isBuffer(buffer), true, 'real Buffer instance is a buffer');
     t.end();
 });
+
+test('isPrimitive()', function (t) {
+    forEach(v.primitives, function (primitive) {
+        t.equal(utils.isPrimitive(primitive), true, inspect(primitive) + ' is a primitive');
+    });
+
+    forEach(v.objects.concat(function () {}, [], /a/g), function (nonPrimitive) {
+        t.equal(utils.isPrimitive(nonPrimitive), false, inspect(nonPrimitive) + ' is not a primitive');
+    });
+
+    t.end();
+});
