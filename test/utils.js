@@ -345,6 +345,23 @@ test('isBuffer()', function (t) {
     t.end();
 });
 
+test('isPrimitive()', function (t) {
+    var primitives = [undefined, null, false, true, 0, -0, NaN, 42, Infinity, -Infinity, '', 'foo'];
+    if (typeof Symbol === 'function' && typeof Symbol('x') === 'symbol') {
+        primitives[primitives.length] = Symbol('x');
+    }
+    for (var i = 0; i < primitives.length; ++i) {
+        t.equal(utils.isPrimitive(primitives[i]), true, 'primitive at index ' + i + ' is a primitive');
+    }
+
+    var nonPrimitives = [{}, Object('foo'), Object(42), function () {}, [], /a/g];
+    for (var j = 0; j < nonPrimitives.length; ++j) {
+        t.equal(utils.isPrimitive(nonPrimitives[j]), false, 'non-primitive at index ' + j + ' is not a primitive');
+    }
+
+    t.end();
+});
+
 test('isRegExp()', function (t) {
     t.equal(utils.isRegExp(/a/g), true, 'RegExp is a RegExp');
     t.equal(utils.isRegExp(new RegExp('a', 'g')), true, 'new RegExp is a RegExp');
