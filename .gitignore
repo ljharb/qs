@@ -1,3 +1,4 @@
+# gitignore
 .idea
 *.iml
 npm-debug.log
@@ -17,13 +18,15 @@ coverage.*
 lib-cov
 complexity.md
 tests.tap
+
+# build output
 dist/*
+
+.nyc_output/
+coverage/
+.npmignore
 
 # Only apps should have lockfiles
 yarn.lock
 package-lock.json
 npm-shrinkwrap.json
-
-.nyc_output/
-coverage/
-.npmignore
