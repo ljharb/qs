@@ -464,4 +464,14 @@ test('stringify()', function (t) {
         st.deepEqual(options, {});
         st.end();
     });
+
+    t.test('strictNullHandling works with custom filter', function (st) {
+        var filter = function (prefix, value) {
+            return value;
+        };
+
+        var options = { strictNullHandling: true, filter: filter };
+        st.equal(qs.stringify({ key: null }, options), 'key');
+        st.end();
+    });
 });
