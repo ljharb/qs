@@ -588,7 +588,7 @@ test('parse()', function (t) {
                     result.push(parseInt(parts[1], 16));
                     // last = parts.index + parts[0].length;
                 }
-                return iconv.decode(SaferBuffer.from(result), 'shift_jis').toString();
+                return String(iconv.decode(SaferBuffer.from(result), 'shift_jis'));
             }
         }), { 県: '大阪府' });
         st.end();
