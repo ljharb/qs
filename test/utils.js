@@ -1,6 +1,7 @@
 'use strict';
 
 var test = require('tape');
+var SaferBuffer = require('safer-buffer').Buffer;
 var utils = require('../lib/utils');
 
 test('merge()', function (t) {
@@ -49,5 +50,22 @@ test('merge()', function (t) {
         }
     );
 
+    t.end();
+});
+
+test('isBuffer()', function (t) {
+    var nonBuffers = [null, undefined, true, false, '', 'abc', 42, 0, NaN, {}, [], function () {}, /a/g];
+    for (var i = 0; i < nonBuffers.length; ++i) {
+        t.equal(utils.isBuffer(nonBuffers[i]), false, 'non-buffer at index ' + i + ' is not a buffer');
+    }
+
+    var fakeBuffer = { constructor: Buffer };
+    t.equal(utils.isBuffer(fakeBuffer), false, 'fake buffer is not a buffer');
+
+    var saferBuffer = SaferBuffer.from('abc');
+    t.equal(utils.isBuffer(saferBuffer), true, 'SaferBuffer instance is a buffer');
+
+    var buffer = Buffer.from('abc');
+    t.equal(utils.isBuffer(buffer), true, 'real Buffer instance is a buffer');
     t.end();
 });
