@@ -5,6 +5,7 @@ var qs = require('../');
 var iconv = require('iconv-lite');
 var hasOverrideMistake = require('has-override-mistake')();
 var SaferBuffer = require('safer-buffer').Buffer;
+var emptyTestCases = require('./empty-keys-cases').emptyTestCases;
 
 test('parse()', function (t) {
     t.test('parses a simple string', function (st) {
@@ -700,5 +701,15 @@ test('parse()', function (t) {
         qs.parse('a[b]=true', options);
         st.deepEqual(options, {});
         st.end();
+    });
+});
+
+test('parses empty keys', function (t) {
+    emptyTestCases.forEach(function (testCase) {
+        t.test('skips empty string key with ' + testCase.input, function (st) {
+            st.deepEqual(qs.parse(testCase.input), testCase.noEmptyKeys);
+
+            st.end();
+        });
     });
 });
