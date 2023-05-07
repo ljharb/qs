@@ -29,6 +29,7 @@
         "eclint": "^2.8.1",
         "eslint": "^8.6.0",
         "evalmd": "^0.0.17",
+        "has-override-mistake": "^1.0.0",
         "iconv-lite": "^0.4.24",
         "in-publish": "^2.0.1",
         "mkdirp": "^0.5.1",

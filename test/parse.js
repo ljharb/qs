@@ -3,6 +3,7 @@
 var test = require('tape');
 var qs = require('../');
 var iconv = require('iconv-lite');
+var hasOverrideMistake = require('has-override-mistake')();
 var SaferBuffer = require('safer-buffer').Buffer;
 
 test('parse()', function (t) {
@@ -514,6 +515,42 @@ test('parse()', function (t) {
             { toString: '' },
             'bare "toString" results in { toString: "" }'
         );
+
+        st.end();
+    });
+
+    t.test('does not crash when the global Object prototype is frozen', { skip: typeof Object.defineProperty !== 'function' || !hasOverrideMistake }, function (st) {
+        // We can't actually freeze the global Object prototype as that will interfere with other tests, and once an object is frozen, it
+        // can't be unfrozen. Instead, we add a new non-writable property to simulate this.
+        Object.defineProperty(Object.prototype, 'frozenProp', {
+            configurable: true,
+            enumerable: false,
+            value: 'foo',
+            writable: false
+        });
+        st.teardown(function () {
+            delete Object.prototype.frozenProp;
+        });
+
+        st['throws'](
+            function () {
+                var obj = {};
+                obj.frozenProp = 'bar';
+            },
+            // node < 6 has a different error message
+            /^TypeError: Cannot assign to read only property 'frozenProp' of (?:object '#<Object>'|#<Object>)/,
+            'regular assignment of an inherited non-writable property throws'
+        );
+
+        var parsed;
+        st.doesNotThrow(
+            function () {
+                parsed = qs.parse('frozenProp', { allowPrototypes: false });
+            },
+            'parsing a nonwritable Object.prototype property does not throw'
+        );
+
+        st.deepEqual(parsed, {}, 'bare "frozenProp" results in {}');
 
         st.end();
     });
