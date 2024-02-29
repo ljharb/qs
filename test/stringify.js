@@ -452,6 +452,18 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('receives the default encoder as a second argument', function (st) {
+        st.plan(8);
+
+        qs.stringify({ a: 1, b: new Date(), c: true, d: [1] }, {
+            encoder: function (str) {
+                st.match(typeof str, /^(?:string|number|boolean)$/);
+            }
+        });
+
+        st.end();
+    });
+
     t.test('throws error with wrong encoder', function (st) {
         st['throws'](function () {
             qs.stringify({}, {
