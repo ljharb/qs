@@ -567,7 +567,7 @@ test('stringifies empty keys', function (t) {
         };
 
         st.equal(
-            qs.stringify(obj, { arrayFormat: 'bracket' }),
+            qs.stringify(obj, { arrayFormat: 'brackets' }),
             'foo=' + expected.join('')
         );
 
