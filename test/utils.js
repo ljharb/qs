@@ -36,12 +36,10 @@ test('merge()', function (t) {
     );
 
     func.bar = 'baz';
-    var funcSourceExpected = { foo: 'bar' };
-    funcSourceExpected[String(func)] = true;
     t.deepEqual(
         utils.merge({ foo: 'bar' }, func),
-        funcSourceExpected,
-        'functions can not be merge sources'
+        { foo: 'bar', bar: 'baz' },
+        'functions can be merge sources'
     );
 
     t.test(
