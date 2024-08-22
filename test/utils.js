@@ -36,12 +36,10 @@ test('merge()', function (t) {
     );
 
     func.bar = 'baz';
-    var funcKeyed = { foo: 'bar' };
-    funcKeyed[String(func)] = true; // coverage instrumentation can rewrite the function's source text
     t.deepEqual(
         utils.merge({ foo: 'bar' }, func),
-        funcKeyed,
-        'functions can not be merge sources'
+        { foo: 'bar', bar: 'baz' },
+        'functions can be merge sources'
     );
 
     t.test(
