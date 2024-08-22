@@ -34,12 +34,10 @@ test('merge()', function (t) {
     );
 
     func.bar = 'baz';
-    var funcAsKey = { foo: 'bar' };
-    funcAsKey[String(func)] = true;
     t.deepEqual(
         utils.merge({ foo: 'bar' }, func),
-        funcAsKey,
-        'functions can not be merge sources'
+        { foo: 'bar', bar: 'baz' },
+        'functions can be merge sources'
     );
 
     t.test(
