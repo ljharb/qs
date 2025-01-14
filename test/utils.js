@@ -67,6 +67,89 @@ test('merge()', function (t) {
     t.end();
 });
 
+test('decode', function (t) {
+    t.equal(
+        utils.decode('a+b'),
+        'a b',
+        'decodes + to space'
+    );
+
+    t.equal(
+        utils.decode('name%2Eobj'),
+        'name.obj',
+        'decodes a string'
+    );
+
+    t.end();
+});
+
+test('encode', function (t) {
+    t['throws'](
+        function () { utils.encode(null); },
+        TypeError,
+        'null is not a string'
+    );
+    t['throws'](
+        function () { utils.encode(undefined); },
+        TypeError,
+        'undefined is not a string'
+    );
+
+    t.equal(utils.encode(''), '', 'empty string returns itself');
+    t.deepEqual(utils.encode([]), [], 'empty array returns itself');
+    t.deepEqual(utils.encode({ length: 0 }), { length: 0 }, 'empty arraylike returns itself');
+
+    t.test('symbols', { skip: typeof Symbol !== 'function' || typeof Symbol('x') !== 'symbol' }, function (st) {
+        st.equal(utils.encode(Symbol('x')), 'Symbol%28x%29', 'symbol is encoded');
+
+        st.end();
+    });
+
+    t.equal(
+        utils.encode('(abc)'),
+        '%28abc%29',
+        'encodes parentheses'
+    );
+    t.equal(
+        utils.encode({ toString: function () { return '(abc)'; } }),
+        '%28abc%29',
+        'toStrings and encodes parentheses'
+    );
+
+    var longString = '';
+    var expectedString = '';
+    for (var i = 0; i < 1500; i++) {
+        longString += ' ';
+        expectedString += '%20';
+    }
+
+    t.equal(
+        utils.encode(longString),
+        expectedString,
+        'encodes a long string'
+    );
+
+    t.equal(
+        utils.encode('\x28\x29'),
+        '%28%29',
+        'encodes parens normally'
+    );
+
+    t.equal(
+        utils.encode('Āက豈'),
+        '%C4%80%E1%80%80%EF%A4%80',
+        'encodes multibyte chars'
+    );
+
+    t.equal(
+        utils.encode('\uD83D \uDCA9'),
+        '%F0%9F%90%A0%F0%BA%90%80',
+        'encodes lone surrogates'
+    );
+
+    t.end();
+});
+
 test('isBuffer()', function (t) {
     var nonBuffers = [null, undefined, true, false, '', 'abc', 42, 0, NaN, {}, [], function () {}, /a/g];
     for (var i = 0; i < nonBuffers.length; ++i) {
@@ -81,5 +164,18 @@ test('isBuffer()', function (t) {
 
     var buffer = Buffer.from && Buffer.alloc ? Buffer.from('abc') : new Buffer('abc');
     t.equal(utils.isBuffer(buffer), true, 'real Buffer instance is a buffer');
+    t.end();
+});
+
+test('isRegExp()', function (t) {
+    t.equal(utils.isRegExp(/a/g), true, 'RegExp is a RegExp');
+    t.equal(utils.isRegExp(new RegExp('a', 'g')), true, 'new RegExp is a RegExp');
+    t.equal(utils.isRegExp(new Date()), false, 'Date is not a RegExp');
+
+    var primitives = [undefined, null, true, false, 0, -0, 42, NaN, Infinity, -Infinity, '', 'abc'];
+    for (var i = 0; i < primitives.length; ++i) {
+        t.equal(utils.isRegExp(primitives[i]), false, String(primitives[i]) + ' is not a RegExp');
+    }
+
     t.end();
 });
