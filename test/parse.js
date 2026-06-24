@@ -1514,5 +1514,21 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('enforces arrayLimit on merge at the boundary, consistently with combine', function (st) {
+        st.deepEqual(
+            qs.parse('a[0]=x&a=y', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y' } },
+            'a trailing scalar merged into an at-limit array converts to an overflow object'
+        );
+
+        st.deepEqual(
+            qs.parse('a[0]=x&a[]=y', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y' } },
+            'mixed index and bracket notation converts like duplicate-bracket combine'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
