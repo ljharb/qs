@@ -1316,6 +1316,21 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('enforces arrayLimit when differently spelled keys collide', function (st) {
+        st.deepEqual(
+            qs.parse('[a]=x&a=y', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y' } },
+            'two primitives convert to an object, as `a=x&a=y` does'
+        );
+        st.deepEqual(
+            qs.parse('[a]=x&a=y', { arrayLimit: 2 }),
+            { a: ['x', 'y'] },
+            'a collision within arrayLimit is still an array'
+        );
+
+        st.end();
+    });
+
     t.test('uses existing array length for currentArrayLength when parsing object input with bracket keys', function (st) {
         var input = {};
         var arr = ['x', 'y'];
