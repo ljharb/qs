@@ -461,6 +461,22 @@ test('encode', function (t) {
     );
 
     t.equal(
+        utils.encode('~*()'),
+        '~%2A%28%29',
+        'leaves `~` unencoded, and encodes `*` and parens, by default'
+    );
+    t.equal(
+        utils.encode('~*()', null, null, null, 'RFC3986'),
+        '~%2A%28%29',
+        'leaves `~` unencoded, and encodes `*` and parens, in RFC3986'
+    );
+    t.equal(
+        utils.encode('~*() ', null, null, null, 'RFC1738'),
+        '~%2A()%20',
+        'leaves `~` and parens unencoded, and encodes `*` and spaces, in RFC1738'
+    );
+
+    t.equal(
         utils.encode('\uD83D \uDCA9'),
         '%EF%BF%BD%20%EF%BF%BD',
         'encodes lone surrogates as U+FFFD, without consuming the next character'
