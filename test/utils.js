@@ -247,6 +247,12 @@ test('encode', function (t) {
     );
 
     t.equal(
+        utils.encode('~*()'),
+        '~%2A%28%29',
+        'leaves `~` unencoded, and encodes `*` and parens, by default'
+    );
+
+    t.equal(
         utils.encode('Āက豈'),
         '%C4%80%E1%80%80%EF%A4%80',
         'encodes multibyte chars'
