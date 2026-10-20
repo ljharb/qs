@@ -1218,6 +1218,20 @@ test('arrayLimit boundary conditions', function (t) {
         st.end();
     });
 
+    t.test('zero and negative arrayLimit with comma', function (st) {
+        forEach([0, -1], function (arrayLimit) {
+            var options = { arrayLimit: arrayLimit, comma: true };
+            var label = 'arrayLimit ' + arrayLimit;
+
+            st.deepEqual(qs.parse('a=b', options), { a: 'b' }, label + ': a value without commas is unaffected');
+            st.deepEqual(qs.parse('a=b,c', options), { a: { 0: 'b', 1: 'c' } }, label + ': a comma value becomes an object');
+            st.deepEqual(qs.parse('a[]=b,c', options), { a: { 0: ['b', 'c'] } }, label + ': a bracket array holding a comma group becomes an object');
+            st.deepEqual(qs.parse('a[0]=b,c', options), { a: { 0: { 0: 'b', 1: 'c' } } }, label + ': an indexed comma group becomes an object');
+        });
+
+        st.end();
+    });
+
     t.end();
 });
 
