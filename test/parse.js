@@ -1071,6 +1071,13 @@ test('parse()', function (t) {
             st.deepEqual(qs.parse('a[0]=b', options), { a: { 0: 'b' } }, label + ': an indexed array becomes an object');
             st.deepEqual(qs.parse({ a: ['b'] }, options), { a: ['b'] }, label + ': an array value in object input is left as-is');
             st.deepEqual(qs.parse({ a: [] }, options), { a: [] }, label + ': an empty array value in object input is left as-is');
+            st.deepEqual(qs.parse({ 'a[b]': ['x'] }, options), { a: { b: ['x'] } }, label + ': an array value under a nested key in object input is left as-is');
+            st.deepEqual(qs.parse('a.b=c', { arrayLimit: arrayLimit, allowDots: true }), { a: { b: 'c' } }, label + ': dotted keys');
+            st.deepEqual(
+                qs.parse('a[]=b', { arrayLimit: arrayLimit, parseArrays: false }),
+                { a: { 0: 'b' } },
+                label + ': array syntax with parseArrays false does not create an array'
+            );
         });
 
         st.end();
