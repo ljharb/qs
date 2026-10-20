@@ -489,6 +489,22 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('zero and negative arrayLimit', function (st) {
+        var limits = [0, -1];
+        for (var i = 0; i < limits.length; i++) {
+            var arrayLimit = limits[i];
+            var options = { arrayLimit: arrayLimit };
+            var label = 'arrayLimit ' + arrayLimit;
+
+            st.deepEqual(qs.parse('a=b&c[d]=e', options), { a: 'b', c: { d: 'e' } }, label + ': scalar and object fields are unaffected');
+            st.deepEqual(qs.parse('a[0]=b', options), { a: { 0: 'b' } }, label + ': an indexed array becomes an object');
+            st.deepEqual(qs.parse({ a: ['b'] }, options), { a: ['b'] }, label + ': an array value in object input is left as-is');
+            st.deepEqual(qs.parse({ a: [] }, options), { a: [] }, label + ': an empty array value in object input is left as-is');
+        }
+
+        st.end();
+    });
+
     t.test('allows disabling array parsing', function (st) {
         var indices = qs.parse('a[0]=b&a[1]=c', { parseArrays: false });
         st.deepEqual(indices, { a: { 0: 'b', 1: 'c' } });
