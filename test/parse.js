@@ -1,6 +1,7 @@
 'use strict';
 
 var test = require('tape');
+var forEach = require('for-each');
 var qs = require('../');
 var utils = require('../lib/utils');
 var iconv = require('iconv-lite');
@@ -489,6 +490,20 @@ test('parse()', function (t) {
 
         st.deepEqual(qs.parse('a[0]=b&a[1]=c', { arrayLimit: -1 }), { a: { 0: 'b', 1: 'c' } });
         st.deepEqual(qs.parse('a[0]=b&a[1]=c', { arrayLimit: 0 }), { a: { 0: 'b', 1: 'c' } });
+
+        st.end();
+    });
+
+    t.test('zero and negative arrayLimit', function (st) {
+        forEach([0, -1], function (arrayLimit) {
+            var options = { arrayLimit: arrayLimit };
+            var label = 'arrayLimit ' + arrayLimit;
+
+            st.deepEqual(qs.parse('a=b&c[d]=e', options), { a: 'b', c: { d: 'e' } }, label + ': scalar and object fields are unaffected');
+            st.deepEqual(qs.parse('a[0]=b', options), { a: { 0: 'b' } }, label + ': an indexed array becomes an object');
+            st.deepEqual(qs.parse({ a: ['b'] }, options), { a: ['b'] }, label + ': an array value in object input is left as-is');
+            st.deepEqual(qs.parse({ a: [] }, options), { a: [] }, label + ': an empty array value in object input is left as-is');
+        });
 
         st.end();
     });
