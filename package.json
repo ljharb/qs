@@ -60,7 +60,7 @@
         "pretest": "npm run --silent readme && npm run --silent lint",
         "test": "npm run --silent coverage",
         "tests-only": "node test",
-        "posttest": "npx aud --production",
+        "posttest": "npx npm@\">= 10.2\" audit --production",
         "readme": "evalmd README.md",
         "postlint": "eclint check * lib/* test/* !dist/* '!coverage/**' '.nyc_output/**'",
         "lint": "eslint .",
