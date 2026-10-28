@@ -923,6 +923,26 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('returns null objects for empty brackets when parseArrays is false', { skip: !Object.create }, function (st) {
+        var expected = Object.create(null);
+        expected.a = Object.create(null);
+        expected.a[0] = 'b';
+        st.deepEqual(
+            qs.parse('a[]=b', { parseArrays: false, plainObjects: true }),
+            expected
+        );
+        var expectedProto = Object.create(null);
+        expectedProto.a = Object.create(null);
+        expectedProto.a[0] = 'b';
+        expectedProto.a.hasOwnProperty = 'c';
+        st.deepEqual(
+            qs.parse('a[]=b&a[hasOwnProperty]=c', { parseArrays: false, plainObjects: true }),
+            expectedProto,
+            'prototype keys land on a null object'
+        );
+        st.end();
+    });
+
     t.test('can parse with custom encoding', function (st) {
         st.deepEqual(qs.parse('%8c%a7=%91%e5%8d%e3%95%7b', {
             decoder: function (str) {
