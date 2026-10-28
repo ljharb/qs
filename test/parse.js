@@ -1320,6 +1320,20 @@ test('arrayLimit boundary conditions', function (t) {
         st.end();
     });
 
+    t.test('counts the elements of a sparse indexed array on merge, not its holes', function (st) {
+        st.deepEqual(qs.parse('a[]=new&a[19]=19&a[0]=0'), { a: ['new', '19', '0'] }, 'an array merged into a sparse array');
+        st.deepEqual(qs.parse('a[0]=w&a[19]=x&a[]=y'), { a: ['w', 'x', 'y'] }, 'a bracket value appended after a high index');
+        st.deepEqual(qs.parse('a[19]=x&a=y'), { a: ['x', 'y'] }, 'a scalar merged into a sparse array');
+
+        st.deepEqual(
+            qs.parse('a[1]=x&a[]=y&a[]=z', { arrayLimit: 2 }),
+            { a: { 0: 'y', 1: 'x', 2: 'z' } },
+            'more elements than arrayLimit still converts when the array has holes'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
 
