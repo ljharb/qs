@@ -378,6 +378,23 @@ test('decode', function (t) {
 test('encode', function (t) {
     t.equal(utils.encode({ length: 0 }), '%5Bobject%20Object%5D', 'empty non-array arraylike is coerced and encoded');
 
+    t.equal(
+        utils.encode('abc 123 💩', null, 'iso-8859-1'),
+        'abc%20123%20%26%23128169%3B',
+        'encodes in iso-8859-1'
+    );
+
+    t.equal(
+        utils.encode('\uD83D\uDE00 \uD800\uDBFF\uDFFF', null, 'iso-8859-1'),
+        '%26%23128512%3B%20%26%2365533%3B%26%231114111%3B',
+        'encodes a surrogate pair as one numeric entity of its code point in iso-8859-1'
+    );
+    t.equal(
+        utils.encode('\uD83D \uDCA9\uD83D', null, 'iso-8859-1'),
+        '%26%2365533%3B%20%26%2365533%3B%26%2365533%3B',
+        'encodes lone and reversed surrogates as the U+FFFD numeric entity in iso-8859-1'
+    );
+
     var boundary = '';
     var expected = '';
     for (var j = 0; j < 1023; j++) {
