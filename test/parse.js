@@ -1427,6 +1427,25 @@ test('arrayLimit boundary conditions', function (t) {
         st.end();
     });
 
+    t.test('counts sparse elements when an indexed array follows a scalar', function (st) {
+        st.deepEqual(qs.parse('a=y&a[19]=x'), { a: ['y', 'x'] }, 'within the default limit');
+        st.deepEqual(qs.parse('a=y&a[1]=x', { arrayLimit: 2 }), { a: ['y', 'x'] }, 'at a custom limit');
+        st.deepEqual(
+            qs.parse({ a: 'y', 'a[1]': 'x' }, { arrayLimit: 2 }),
+            { a: ['y', 'x'] },
+            'object input also counts elements'
+        );
+        var sparse = ['y'];
+        sparse[2] = 'x';
+        st.deepEqual(
+            qs.parse('a=y&a[1]=x', { arrayLimit: 2, allowSparse: true }),
+            { a: sparse },
+            'allowSparse keeps the hole without counting it'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
 
