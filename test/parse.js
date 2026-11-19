@@ -1384,6 +1384,30 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('does not visit the holes of a sparse indexed array', function (st) {
+        var holeReads = 0;
+        Object.defineProperty(Array.prototype, 5, {
+            configurable: true,
+            enumerable: false,
+            get: function () {
+                holeReads += 1;
+                return void undefined;
+            },
+            set: function () {}
+        });
+        st.teardown(function () {
+            delete Array.prototype[5];
+        });
+
+        st.deepEqual(qs.parse('a[0]=x&a[10]=y'), { a: ['x', 'y'] }, 'merging into a sparse array');
+        st.deepEqual(qs.parse('a[10]=y'), { a: ['y'] }, 'compacting a sparse array');
+        st.deepEqual(qs.parse('a[10]=y&a[b]=z'), { a: { 10: 'y', b: 'z' } }, 'converting a sparse array to an object');
+        st.deepEqual(qs.parse('a[19]=x&a[19][b]=y&a[0]=z'), { a: ['z', 'x', { b: 'y' }] }, 'counting a sparse array longer than arrayLimit');
+        st.equal(holeReads, 0, 'no hole was read');
+
+        st.end();
+    });
+
     t.end();
 });
 
