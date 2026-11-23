@@ -369,6 +369,8 @@ test('decode', function (t) {
 });
 
 test('encode', function (t) {
+    t.equal(utils.encode({ length: 0 }), '%5Bobject%20Object%5D', 'empty non-array arraylike is coerced and encoded');
+
     var boundary = '';
     var expected = '';
     for (var j = 0; j < 1023; j++) {
