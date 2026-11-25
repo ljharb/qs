@@ -536,6 +536,22 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('a cycle that a filter cuts off does not throw', function (st) {
+        var self = { v: 1 };
+        self.self = self;
+        st.equal(
+            qs.stringify({ s: self }, {
+                filter: function (prefix, value) {
+                    return prefix.split('[').length > 2 ? void undefined : value;
+                }
+            }),
+            's%5Bv%5D=1',
+            'a cycle that a filter cuts off does not throw'
+        );
+
+        st.end();
+    });
+
     t.test('supports custom representations when filter=function', function (st) {
         var calls = 0;
         var obj = { a: 'b', c: 'd', e: { f: new Date(1257894000000) } };
