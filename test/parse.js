@@ -876,6 +876,33 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('a top-level dunder proto key is ignored', function (st) {
+        var result = qs.parse('__proto__=a&b=c');
+        st.deepEqual(result, { b: 'c' });
+        st.equal(Object.getPrototypeOf(result), Object.prototype, 'keeps the default [[Prototype]]');
+
+        var plainResult = qs.parse('__proto__=a&b=c', { plainObjects: true });
+        st.deepEqual(Object.keys(plainResult), ['b'], 'plain objects: no own `__proto__` key');
+        st.equal(Object.getPrototypeOf(plainResult), null, 'plain objects: keeps a null [[Prototype]]');
+
+        var allowedResult = qs.parse('__proto__=a&__proto__=b', { allowPrototypes: true });
+        st.deepEqual(Object.keys(allowedResult), [], 'allowPrototypes: no own `__proto__` key');
+        st.equal(Object.getPrototypeOf(allowedResult), Object.prototype, 'allowPrototypes: keeps the default [[Prototype]]');
+
+        var bothResult = qs.parse('__proto__=a&b=c', { allowPrototypes: true, plainObjects: true });
+        st.deepEqual(Object.keys(bothResult), ['b'], 'allowPrototypes and plain objects: no own `__proto__` key');
+        st.equal(Object.getPrototypeOf(bothResult), null, 'allowPrototypes and plain objects: keeps a null [[Prototype]]');
+
+        st.end();
+    });
+
+    t.test('prototype keys in object input are ignored at depth 0', function (st) {
+        st.deepEqual(qs.parse({ toString: 'x', a: 'b' }, { depth: 0 }), { a: 'b' });
+        st.deepEqual(qs.parse({ toString: 'x', a: 'b' }, { depth: 0, allowPrototypes: true }), { toString: 'x', a: 'b' });
+
+        st.end();
+    });
+
     t.test('can return null objects', { skip: !Object.create }, function (st) {
         var expected = Object.create(null);
         expected.a = Object.create(null);
@@ -901,6 +928,17 @@ test('parse()', function (t) {
             { __proto__: null, a: { __proto__: null, 0: 'b', hasOwnProperty: 'c' } },
             'prototype keys land on a null object'
         );
+        st.end();
+    });
+
+    t.test('removes `undefined` decoder results from arrays of a key without brackets', function (st) {
+        var options = {
+            decoder: function (str, defaultDecoder) {
+                return str === 'x' ? void undefined : defaultDecoder(str, defaultDecoder);
+            }
+        };
+        st.deepEqual(qs.parse('a=1&a=x&a=2', options), { a: ['1', '2'] }, 'duplicate keys');
+
         st.end();
     });
 
