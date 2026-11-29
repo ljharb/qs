@@ -633,6 +633,12 @@ test('encode', function (t) {
     );
 
     t.equal(
+        utils.encode('☺ ퟿  ￿', null, 'iso-8859-1'),
+        '%26%239786%3B%20%26%2355295%3B%20%26%2357344%3B%20%26%2365535%3B',
+        'encodes each BMP character outside latin1 and outside the surrogate range as one numeric entity in iso-8859-1'
+    );
+
+    t.equal(
         utils.encode('~*()'),
         '~%2A%28%29',
         'leaves `~` unencoded, and encodes `*` and parens, by default'
