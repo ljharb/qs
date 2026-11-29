@@ -1783,6 +1783,11 @@ test('parse()', function (t) {
             sst.deepEqual(qs.parse('a[0]=w&a[19]=x&a[]=y'), { a: ['w', 'x', 'y'] }, 'a bracket value appended after a high index');
             sst.deepEqual(qs.parse('a[19]=x&a=y'), { a: ['x', 'y'] }, 'a scalar merged into a sparse array');
             sst.deepEqual(qs.parse('a[19]=x&a=y', { throwOnLimitExceeded: true }), { a: ['x', 'y'] }, 'and it does not throw');
+            sst['throws'](
+                function () { qs.parse('a=y&a[1]=x&a[0]=z', { arrayLimit: 2, throwOnLimitExceeded: true }); },
+                new RangeError('Array limit exceeded. Only 2 elements allowed in an array.'),
+                'three values merged after a scalar still exceed arrayLimit'
+            );
 
             sst.deepEqual(
                 qs.parse('a[1]=x&a[]=y&a[]=z', { arrayLimit: 2 }),
