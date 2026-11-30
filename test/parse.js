@@ -772,6 +772,25 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('empty value is kept when it collides with an object', function (st) {
+        st.deepEqual(
+            qs.parse('m=&m[a]=1'),
+            { m: ['', { a: '1' }] },
+            'the empty value first wraps (already worked)'
+        );
+        st.deepEqual(
+            qs.parse('a[0]=x&a='),
+            { a: ['x', ''] },
+            'an empty value is appended to an array instead of being dropped'
+        );
+        st.deepEqual(
+            qs.parse('a[0]=x&a', { strictNullHandling: true }),
+            { a: ['x', null] },
+            'a null value is appended to an array instead of being dropped'
+        );
+        st.end();
+    });
+
     t.test('dunder proto is ignored', function (st) {
         var payload = 'categories[__proto__]=login&categories[__proto__]&categories[length]=42';
         var result = qs.parse(payload, { allowPrototypes: true });
