@@ -1913,6 +1913,20 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('empty value is kept when it collides with an object', function (st) {
+        st.deepEqual(
+            qs.parse('m=&m[a]=1'),
+            { m: ['', { a: '1' }] },
+            'the empty value first wraps (already worked)'
+        );
+        st.deepEqual(
+            qs.parse('a[a]=x&a.a=', { allowDots: true }),
+            { a: { a: ['x', ''] } },
+            'a dotted empty value wraps with the object'
+        );
+        st.end();
+    });
+
     t.test('array brackets with plain value - under limit', function (st) {
         st.deepEqual(
             qs.parse('a[]=b&a=c', { arrayLimit: 20 }),
