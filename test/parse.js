@@ -963,6 +963,25 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('keeps the holes in sparse arrays a decoder returns when combining duplicates', function (st) {
+        var decoder = function (str) {
+            if (str === 'a' || str === 'a[4]') {
+                return utils.decode(str);
+            }
+            var sparse = [];
+            sparse[1] = str;
+            return sparse;
+        };
+
+        st.deepEqual(
+            qs.parse('a=x&a=y&a=z&a[4]=w', { decoder: decoder }),
+            { a: ['x', 'y', ['w'], 'z'] },
+            'an index lands where the hole was, before compaction'
+        );
+
+        st.end();
+    });
+
     t.test('does not mutate the options argument', function (st) {
         var options = {};
         qs.parse('a[b]=true', options);
