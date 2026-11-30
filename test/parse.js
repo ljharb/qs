@@ -1278,5 +1278,24 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('keeps the holes in sparse arrays a decoder returns when combining duplicates', function (st) {
+        var decoder = function (str, defaultDecoder, charset) {
+            if (str.length === 1 && str !== 'a') {
+                var sparse = [];
+                sparse[1] = str;
+                return sparse;
+            }
+            return defaultDecoder(str, defaultDecoder, charset);
+        };
+
+        st.deepEqual(
+            qs.parse('a=x&a=y&a=z&a[4]=w', { decoder: decoder }),
+            { a: ['x', 'y', ['w'], 'z'] },
+            'an index lands where the hole was, before compaction'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
