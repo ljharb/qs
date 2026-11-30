@@ -814,6 +814,22 @@ test('parse()', function (t) {
             'can overwrite prototype with plainObjects true'
         );
 
+        st.deepEqual(
+            qs.parse('a[b]=c&a='),
+            { a: { b: 'c' } },
+            'an empty value does not add an empty key'
+        );
+        st.deepEqual(
+            qs.parse('a[b]=c&a', { strictNullHandling: true }),
+            { a: { b: 'c' } },
+            'a null value does not add a `null` key'
+        );
+        st.deepEqual(
+            qs.parse('a[b]=c&a=', { plainObjects: true }),
+            { __proto__: null, a: { __proto__: null, b: 'c' } },
+            'an empty value does not add an empty key with plainObjects true'
+        );
+
         st.end();
     });
 
