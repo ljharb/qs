@@ -590,6 +590,20 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('parses an object whose arrays have non-index properties or `undefined` elements', function (st) {
+        var withProperty = ['x'];
+        withProperty.foo = 'F';
+        st.deepEqual(qs.parse({ a: withProperty }), { a: ['x'] }, 'a non-index property is dropped when compacting');
+
+        st.deepEqual(
+            qs.parse({ a: [void undefined, 'x'], 'a[b]': 'y' }),
+            { a: { 1: 'x', b: 'y' } },
+            'an `undefined` element is dropped when converting to an object'
+        );
+
+        st.end();
+    });
+
     t.test('parses an object in dot notation', function (st) {
         var input = {
             'user.name': { 'pop[bob]': 3 },
