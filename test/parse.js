@@ -606,6 +606,20 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('parses an object whose arrays have non-index properties or `undefined` elements', function (st) {
+        var withProperty = ['x'];
+        withProperty.foo = 'F';
+        st.deepEqual(qs.parse({ a: withProperty }), { a: ['x'] }, 'a non-index property is dropped when compacting');
+
+        st.deepEqual(
+            qs.parse({ a: [void undefined, 'x'], 'a[b]': 'y' }),
+            { a: { 1: 'x', b: 'y' } },
+            'an `undefined` element is dropped when converting to an object'
+        );
+
+        st.end();
+    });
+
     t.test('parses string with comma as array divider', function (st) {
         st.deepEqual(qs.parse('foo=bar,tee', { comma: true }), { foo: ['bar', 'tee'] });
         st.deepEqual(qs.parse('foo[bar]=coffee,tee', { comma: true }), { foo: { bar: ['coffee', 'tee'] } });
