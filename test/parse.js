@@ -1846,6 +1846,25 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('a falsy value is kept when it collides with an array', function (st) {
+        st.deepEqual(
+            qs.parse('m[]=1&m='),
+            { m: ['1', ''] },
+            'an empty value is appended instead of being dropped (#647)'
+        );
+        st.deepEqual(
+            qs.parse('m[]=1&m', { strictNullHandling: true }),
+            { m: ['1', null] },
+            'a null value is appended instead of being dropped'
+        );
+        st.deepEqual(
+            qs.parse({ 'm[]': '1', m: 0 }),
+            { m: ['1', 0] },
+            'a falsy object-input value is appended instead of being dropped'
+        );
+        st.end();
+    });
+
     t.test('array brackets with plain value - under limit', function (st) {
         st.deepEqual(
             qs.parse('a[]=b&a=c', { arrayLimit: 20 }),
