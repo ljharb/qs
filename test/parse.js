@@ -983,6 +983,20 @@ test('parse()', function (t) {
         st.deepEqual(qs.parse(input), { a: ['x', 'y'] }, 'parses object input with bracket keys using existing array values');
         st.end();
     });
+
+    t.test('empty value is kept when it collides with an object', function (st) {
+        st.deepEqual(
+            qs.parse('m=&m[a]=1'),
+            { m: ['', { a: '1' }] },
+            'the empty value first wraps (already worked)'
+        );
+        st.deepEqual(
+            qs.parse('a[a]=x&a.a=', { allowDots: true }),
+            { a: { a: ['x', ''] } },
+            'a dotted empty value wraps with the object'
+        );
+        st.end();
+    });
 });
 
 test('parses empty keys', function (t) {
