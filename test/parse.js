@@ -2614,6 +2614,30 @@ test('`duplicates` option', function (t) {
         st.end();
     });
 
+    t.test('keeps the holes in sparse arrays a decoder returns when combining duplicates', function (st) {
+        var decoder = function (str, defaultDecoder, charset, type) {
+            if (type === 'value') {
+                var sparse = [];
+                sparse[1] = str;
+                return sparse;
+            }
+            return defaultDecoder(str, defaultDecoder, charset);
+        };
+
+        var result = qs.parse('a=x&a=y&a=z', { allowSparse: true, decoder: decoder });
+        st.equal(result.a.length, 6, 'every value is spread into the result');
+        st.deepEqual([0 in result.a, 2 in result.a, 4 in result.a], [false, false, false], 'the holes stay holes');
+        st.deepEqual([result.a[1], result.a[3], result.a[5]], ['x', 'y', 'z'], 'the values keep their order');
+
+        st.deepEqual(
+            qs.parse('a=x&a=y&a=z&a[4]=w', { decoder: decoder }),
+            { a: ['x', 'y', ['w'], 'z'] },
+            'an index lands where the hole was, before compaction'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
 
