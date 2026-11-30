@@ -15,6 +15,12 @@ test('merge()', function (t) {
 
     t.deepEqual(utils.merge({ a: 'b' }, { a: 'c' }), { a: ['b', 'c'] }, 'merges two objects with the same key');
 
+    t.deepEqual(utils.merge(['b'], ''), ['b', ''], 'merges an empty string into an array instead of dropping it');
+
+    t.deepEqual(utils.merge(['b'], null), ['b', null], 'merges null into an array instead of dropping it');
+
+    t.deepEqual(utils.merge({ a: '1' }, 0), { a: '1', 0: true }, 'merges 0 into an object instead of dropping it');
+
     var oneMerged = utils.merge({ foo: 'bar' }, { foo: { first: '123' } });
     t.deepEqual(oneMerged, { foo: ['bar', { first: '123' }] }, 'merges a standalone and an object into an array');
 
