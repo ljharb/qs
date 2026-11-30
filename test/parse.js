@@ -2228,6 +2228,16 @@ test('`duplicates` option', function (t) {
             'duplicates first: unbracketed takes first, bracketed combines'
         );
 
+        st.deepEqual(qs.parse('b[]=1&b[]', { duplicates: 'first' }), { b: ['1', ''] }, 'duplicates first: a bracketed key with no `=` combines');
+        st.deepEqual(qs.parse('b[]=1&b[]', { duplicates: 'last' }), { b: ['1', ''] }, 'duplicates last: a bracketed key with no `=` combines');
+        st.deepEqual(qs.parse('b[]&b[]=1', { duplicates: 'last' }), { b: ['', '1'] }, 'duplicates last: a bracketed key with no `=` first combines');
+        st.deepEqual(
+            qs.parse('b[]=1&b[]', { duplicates: 'first', strictNullHandling: true }),
+            { b: ['1', null] },
+            'duplicates first: a bracketed key with no `=` combines its null with strictNullHandling'
+        );
+        st.deepEqual(qs.parse('[]=1&[]', { duplicates: 'first' }), { 0: '1', 1: '' }, 'duplicates first: a bare `[]` key with no `=` combines');
+
         st.end();
     });
 
