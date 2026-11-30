@@ -1254,5 +1254,29 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('empty value is kept when it collides with an array', function (st) {
+        st.deepEqual(
+            qs.parse('a[]=b&a='),
+            { a: ['b', ''] },
+            'an empty value is appended instead of being dropped (#647)'
+        );
+        st.deepEqual(
+            qs.parse('a=&a[]=b'),
+            { a: ['', 'b'] },
+            'the empty value first is kept (already worked)'
+        );
+        st.deepEqual(
+            qs.parse('a[]=b&a', { strictNullHandling: true }),
+            { a: ['b', null] },
+            'a null value is appended instead of being dropped'
+        );
+        st.deepEqual(
+            qs.parse({ 'm[a]': '1', m: 0 }),
+            { m: { a: '1', 0: true } },
+            'a falsy object-input value is merged into the object instead of being dropped'
+        );
+        st.end();
+    });
+
     t.end();
 });
