@@ -982,6 +982,18 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('does not mutate an array returned by the decoder when combining duplicates', function (st) {
+        var shared = ['x'];
+        var decoder = function (str) {
+            return str === 'a' ? utils.decode(str) : shared;
+        };
+
+        st.deepEqual(qs.parse('a=1&a=2&a=3', { decoder: decoder }), { a: ['x', 'x', 'x'] }, 'each duplicate is spread into the result');
+        st.deepEqual(shared, ['x'], 'the array the decoder returned is unchanged');
+
+        st.end();
+    });
+
     t.test('does not mutate the options argument', function (st) {
         var options = {};
         qs.parse('a[b]=true', options);
