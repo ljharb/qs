@@ -238,6 +238,48 @@ test('combine()', function (t) {
         st.end();
     });
 
+    t.test('a primitive after a primitive or an empty array', function (st) {
+        forEach([null, undefined, '', 'b', 0, 1, false, true], function (b) {
+            st.deepEqual(utils.combine('a', b), ['a', b], inspect(b) + ' after a primitive is a two-element array');
+            st.deepEqual(utils.combine(null, b), [null, b], inspect(b) + ' after `null` is a two-element array');
+            st.deepEqual(utils.combine(undefined, b), [undefined, b], inspect(b) + ' after `undefined` is a two-element array');
+
+            var empty = [];
+            var combined = utils.combine(empty, b);
+            st.deepEqual(combined, [b], inspect(b) + ' after an empty array is a one-element array');
+            st.notEqual(combined, empty, inspect(b) + ' after an empty array is a new array');
+            st.deepEqual(empty, [], inspect(b) + ' does not mutate the empty array');
+        });
+
+        st.end();
+    });
+
+    t.test('an object or function after a primitive or an empty array', function (st) {
+        var obj = { b: 1 };
+        var fn = function () {};
+
+        st.deepEqual(utils.combine('a', obj), ['a', obj], 'an object after a primitive is an element');
+        st.deepEqual(utils.combine([], obj), [obj], 'an object after an empty array is an element');
+        st.deepEqual(utils.combine('a', fn), ['a', fn], 'a function after a primitive is an element');
+        st.deepEqual(utils.combine([], fn), [fn], 'a function after an empty array is an element');
+        st.deepEqual(utils.combine('a', []), ['a'], 'an empty array after a primitive spreads to nothing');
+        st.deepEqual(utils.combine([], []), [], 'two empty arrays combine to an empty array');
+
+        st.end();
+    });
+
+    t.test('an empty array that is not concat-spreadable', { skip: !v.hasSymbols || typeof Symbol.isConcatSpreadable !== 'symbol' || [].concat(Object.defineProperty([], Symbol.isConcatSpreadable, { value: false })).length !== 1 }, function (st) {
+        var unspreadable = [];
+        unspreadable[Symbol.isConcatSpreadable] = false;
+
+        var combined = utils.combine(unspreadable, 'b');
+        st.equal(combined.length, 2, 'is kept as an element, not spread');
+        st.equal(combined[0], unspreadable, 'is the first element');
+        st.equal(combined[1], 'b', 'is followed by the primitive');
+
+        st.end();
+    });
+
     t.test('with arrayLimit', function (st) {
         st.test('under the limit', function (s2t) {
             var combined = utils.combine(['a', 'b'], 'c', 10, false);
