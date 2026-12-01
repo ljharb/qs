@@ -2,6 +2,7 @@
 
 var test = require('tape');
 var qs = require('../');
+var utils = require('../lib/utils');
 var iconv = require('iconv-lite');
 var hasOverrideMistake = require('has-override-mistake')();
 var SaferBuffer = require('safer-buffer').Buffer;
@@ -985,6 +986,35 @@ test('parse()', function (t) {
 
         st.deepEqual(qs.parse('a=1&a=2&a=3', { decoder: decoder }), { a: ['x', 'x', 'x'] }, 'each duplicate is spread into the result');
         st.deepEqual(shared, ['x'], 'the array the decoder returned is unchanged');
+
+        st.end();
+    });
+
+    t.test('combines an empty array a decoder returns', function (st) {
+        var decoder = function (str) {
+            if (str === 'empty') {
+                return [];
+            }
+            return utils.decode(str);
+        };
+
+        st.deepEqual(qs.parse('a=empty&a=x', { decoder: decoder }), { a: ['x'] }, 'an empty array spreads to nothing before a duplicate');
+        st.deepEqual(qs.parse('a=x&a=empty', { decoder: decoder }), { a: ['x'] }, 'an empty array spreads to nothing after a duplicate');
+
+        st.end();
+    });
+
+    t.test('combines an empty, not concat-spreadable array a decoder returns as an element', { skip: typeof Symbol !== 'function' || typeof Symbol.isConcatSpreadable !== 'symbol' || [].concat(Object.defineProperty([], Symbol.isConcatSpreadable, { value: false })).length !== 1 }, function (st) {
+        var unspreadable = [];
+        unspreadable[Symbol.isConcatSpreadable] = false;
+        var decoder = function (str) {
+            if (str === 'unspreadable') {
+                return unspreadable;
+            }
+            return utils.decode(str);
+        };
+
+        st.deepEqual(qs.parse('a=unspreadable&a=x', { decoder: decoder }), { a: [[], 'x'] }, 'is kept as an element, not spread');
 
         st.end();
     });
