@@ -447,6 +447,10 @@ test('decode', function (t) {
 test('encode', function (t) {
     t.equal(utils.encode({ length: 0 }), '%5Bobject%20Object%5D', 'empty non-array arraylike is coerced and encoded');
 
+    var cyclic = ['a', { toString: 'x' }];
+    cyclic[cyclic.length] = cyclic;
+    t.equal(utils.encode(cyclic), 'a%2C%5Bobject%20Object%5D%2C', 'a cyclic array is joined with its cycle as empty');
+
     t.equal(
         utils.encode('abc 123 💩', null, 'iso-8859-1'),
         'abc%20123%20%26%23128169%3B',
