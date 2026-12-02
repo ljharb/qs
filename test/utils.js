@@ -503,6 +503,10 @@ test('encode', function (t) {
     t.deepEqual(utils.encode([]), [], 'empty array returns itself');
     t.equal(utils.encode({ length: 0 }), '%5Bobject%20Object%5D', 'empty non-array arraylike is coerced and encoded');
 
+    var cyclic = ['a', { toString: 'x' }];
+    cyclic[cyclic.length] = cyclic;
+    t.equal(utils.encode(cyclic), 'a%2C%5Bobject%20Object%5D%2C', 'a cyclic array is joined with its cycle as empty');
+
     t.test('symbols', { skip: !v.hasSymbols }, function (st) {
         st.equal(utils.encode(Symbol('x')), 'Symbol%28x%29', 'symbol is encoded');
 
