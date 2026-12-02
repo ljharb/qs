@@ -1,6 +1,7 @@
 'use strict';
 
 var test = require('tape');
+var forEach = require('for-each');
 var hasPropertyDescriptors = require('has-property-descriptors')();
 var iconv = require('iconv-lite');
 var mockProperty = require('mock-property');
@@ -8,6 +9,7 @@ var hasOverrideMistake = require('has-override-mistake')();
 var isStrictMode = (function () { return !this; }()); // eslint-disable-line no-invalid-this
 var SaferBuffer = require('safer-buffer').Buffer;
 var v = require('es-value-fixtures');
+var inspect = require('object-inspect');
 var emptyTestCases = require('./empty-keys-cases').emptyTestCases;
 var hasProto = require('has-proto')();
 
@@ -103,6 +105,18 @@ test('parse()', function (t) {
             { 'a]]': { b: { 'c.d': 'e' } } },
             'stray close brackets do not unbalance a later bracket segment'
         );
+
+        st.end();
+    });
+
+    t.test('ignores a `strictNullHandling` that is not a boolean', function (st) {
+        forEach([1, 'true', {}], function (strictNullHandling) {
+            st.deepEqual(
+                qs.parse('a&b=', { strictNullHandling: strictNullHandling }),
+                { a: '', b: '' },
+                inspect(strictNullHandling)
+            );
+        });
 
         st.end();
     });
