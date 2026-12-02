@@ -644,6 +644,18 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('arrayFormat=comma: an array of only an empty string is not treated as null', function (st) {
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', strictNullHandling: true }), 'a=', 'strictNullHandling keeps the =');
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', skipNulls: true }), 'a=', 'skipNulls keeps it');
+        st.equal(
+            qs.stringify({ a: [''] }, { arrayFormat: 'comma', encodeValuesOnly: true, strictNullHandling: true }),
+            'a=',
+            'encodeValuesOnly + strictNullHandling'
+        );
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', encode: false, strictNullHandling: true }), 'a=', 'encode: false + strictNullHandling');
+        st.end();
+    });
+
     t.test('arrayFormat=comma: encodeValuesOnly encodes entries whose `length` is 0', function (st) {
         var entry = { length: 0, toString: function () { return 'p q&r=s'; } };
         var output = qs.stringify({ a: ['b', entry, 'c'] }, { arrayFormat: 'comma', encodeValuesOnly: true });
