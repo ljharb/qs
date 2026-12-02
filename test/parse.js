@@ -2684,6 +2684,28 @@ test('`duplicates` option', function (t) {
         }
     });
 
+    t.test('keys with decoded escapes', function (st) {
+        st.deepEqual(qs.parse('a%252eb=x&a%252Eb=y', { decodeDotInKeys: true }), { 'a.b': ['x', 'y'] }, 'decodeDotInKeys, combine');
+        st.deepEqual(qs.parse('a%252eb=x&a%252eb=y', { decodeDotInKeys: true, duplicates: 'last' }), { 'a.b': 'y' }, 'decodeDotInKeys, last, one spelling');
+        st.deepEqual(
+            qs.parse('a%252eb=x&a%252Eb=y', { allowDots: true, decodeDotInKeys: false, duplicates: 'last' }),
+            { 'a%2eb': 'x', 'a%2Eb': 'y' },
+            'escapes that are not decoded keep their spelling'
+        );
+        st.deepEqual(qs.parse('a%253ab=x', { decodeDotInKeys: true }), { 'a%3ab': 'x' }, 'other escapes keep their hex case');
+        st.deepEqual(
+            qs.parse('x=a', {
+                decodeDotInKeys: true,
+                decoder: function (str, defaultDecoder, charset, type) {
+                    return type === 'key' ? 1 : defaultDecoder(str, defaultDecoder, charset, type);
+                }
+            }),
+            { 1: 'a' },
+            'a decoder may return a non-string key'
+        );
+        st.end();
+    });
+
     t.deepEqual(
         qs.parse('foo=bar&foo=baz'),
         { foo: ['bar', 'baz'] },
