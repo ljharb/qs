@@ -710,6 +710,16 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('ignores a `strictNullHandling` or `skipNulls` that is not a boolean', function (st) {
+        var options = [1, 'true', {}];
+        for (var i = 0; i < options.length; i++) {
+            st.equal(qs.stringify({ a: null, b: 'c' }, { strictNullHandling: options[i] }), 'a=&b=c', 'strictNullHandling: ' + JSON.stringify(options[i]));
+            st.equal(qs.stringify({ a: null, b: 'c' }, { skipNulls: options[i] }), 'a=&b=c', 'skipNulls: ' + JSON.stringify(options[i]));
+        }
+
+        st.end();
+    });
+
     t.test('objects inside arrays', function (st) {
         var obj = { a: { b: { c: 'd', e: 'f' } } };
         var withArray = { a: { b: [{ c: 'd', e: 'f' }] } };
