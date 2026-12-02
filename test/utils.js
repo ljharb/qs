@@ -165,6 +165,11 @@ test('merge()', function (t) {
 
             var withObject = utils.merge(wrapped, { qux: 'quux' }, opts);
             s2t.deepEqual(withObject, { 0: 'baz', 1: { foo: 'bar' }, qux: 'quux' }, 'merging an object converts the wrapper to an object');
+            s2t.deepEqual(
+                utils.merge(withObject, 'corge', opts),
+                { 0: 'baz', 1: { foo: 'bar' }, 2: 'corge', qux: 'quux' },
+                'a second conflict appends at the next index'
+            );
 
             var combined = utils.merge('baz', ['corge'], opts);
             s2t.deepEqual(

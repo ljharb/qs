@@ -1314,6 +1314,22 @@ test('parse()', function (t) {
             'without strictMerge, a primitive merged into an object becomes a key'
         );
 
+        st.deepEqual(
+            qs.parse('a=x&a[b]=1&a[c]=2&[a]=y'),
+            { a: { 0: 'x', 1: { b: '1' }, 2: 'y', c: '2' } },
+            'primitive first: a later conflict appends to the container instead of wrapping it'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a[b]=1&a[2]=keep&a[c]=2&[a]=y'),
+            { a: { 0: 'x', 1: { b: '1' }, 2: 'keep', 3: 'y', c: '2' } },
+            'primitive first: an indexed value already in the container is kept'
+        );
+        st['throws'](
+            function () { qs.parse('a=x&a[b]=1&a[c]=2&[a]=y', { arrayLimit: 2, throwOnLimitExceeded: true }); },
+            new RangeError('Array limit exceeded. Only 2 elements allowed in an array.'),
+            'primitive first: a third conflicting value throws past arrayLimit, as with the object first'
+        );
+
         st.end();
     });
 
