@@ -1769,6 +1769,15 @@ test('comma + arrayLimit', function (t) {
         st.end();
     });
 
+    t.test('orders and limits where a comma group already flattens', function (st) {
+        st.deepEqual(qs.parse('a=y,z&a=x', { comma: true, arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, 'an oversized group before a plain value');
+        st.deepEqual(qs.parse('a=x&a=y,z', { comma: true, arrayLimit: 2 }), { a: { 0: 'x', 1: 'y', 2: 'z' } }, 'a group within the limit that overflows only when combined');
+        st.deepEqual(qs.parse('a=x&a=y,z,w', { comma: true }), { a: ['x', 'y', 'z', 'w'] }, 'under the default limit');
+        st.deepEqual(qs.parse('a[]=x&a[]=y,z', { comma: true, arrayLimit: 5 }), { a: ['x', ['y', 'z']] }, 'a `[]=` group within the limit is one element');
+        st.deepEqual(qs.parse('a[]=,', { comma: true, arrayLimit: 0 }), { a: { 0: ['', ''] } }, 'a lone `[]=` group at arrayLimit 0');
+        st.end();
+    });
+
     t.test('zero and negative arrayLimit with comma', function (st) {
         forEach([0, -1], function (arrayLimit) {
             var options = { arrayLimit: arrayLimit, comma: true };
