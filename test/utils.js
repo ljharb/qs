@@ -659,6 +659,24 @@ test('decode', function (t) {
         st.end();
     });
 
+    t.test('formats', function (st) {
+        st.equal(utils.decode('a+b', null, 'utf-8', 'value', 'RFC3986'), 'a+b', 'RFC3986 keeps + without an escape');
+        st.equal(utils.decode('a+%20b', null, 'utf-8', 'value', 'RFC3986'), 'a+ b', 'RFC3986 keeps + with an escape');
+        st.equal(utils.decode('a+%', null, 'utf-8', 'value', 'RFC3986'), 'a+%', 'RFC3986 keeps + when the escape is malformed');
+        st.equal(utils.decode('%E9+x', null, 'iso-8859-1', 'value', 'RFC3986'), 'é+x', 'RFC3986 keeps + in iso-8859-1');
+        st.equal(utils.decode(new String('a+b'), null, 'utf-8', 'value', 'RFC3986'), 'a+b', 'RFC3986 decodes a boxed string to a primitive');
+        st['throws'](
+            function () { utils.decode(['a'], null, 'utf-8', 'value', 'RFC3986'); },
+            TypeError,
+            'RFC3986: an array is not a string'
+        );
+
+        st.equal(utils.decode('a+%20b', null, 'utf-8', 'value', 'RFC1738'), 'a  b', 'RFC1738 decodes + to a space');
+        st.equal(utils.decode('a+%20b', null, 'utf-8', 'value', 'WHATWG'), 'a  b', 'WHATWG decodes + to a space');
+
+        st.end();
+    });
+
     t.test('non-strings', function (st) {
         forEach(v.nullPrimitives, function (nullish) {
             st['throws'](

@@ -1496,6 +1496,65 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('receives the format option as a fifth argument', function (st) {
+        var formatsSeen = [];
+        var decoder = function (str, defaultDecoder, charset, type, format) {
+            formatsSeen[formatsSeen.length] = type + ':' + format;
+            return defaultDecoder(str, defaultDecoder, charset, type, format);
+        };
+
+        qs.parse('a=b', { decoder: decoder });
+        qs.parse('a=b&c', { decoder: decoder, format: 'RFC3986' });
+        st.deepEqual(formatsSeen, [
+            'key:undefined',
+            'value:undefined',
+            'key:RFC3986',
+            'value:RFC3986',
+            'key:RFC3986'
+        ]);
+
+        st.end();
+    });
+
+    t.test('throws if an invalid format is specified', function (st) {
+        forEach(['foobar', null, 'rfc3986'], function (format) {
+            st['throws'](
+                function () { qs.parse('a=b', { format: format }); },
+                new TypeError('Unknown format option provided.'),
+                inspect(format) + ' is not a format'
+            );
+        });
+
+        st.end();
+    });
+
+    t.test('keeps `+` literal with the RFC3986 format', function (st) {
+        var options = { format: 'RFC3986' };
+
+        st.deepEqual(qs.parse('a+b=c+d', options), { 'a+b': 'c+d' }, 'without an escape');
+        st.deepEqual(qs.parse('a+b%21=c+d%2Be%20f', options), { 'a+b!': 'c+d+e f' }, 'with an escape');
+        st.deepEqual(qs.parse('a+b=c+%E9', { charset: 'iso-8859-1', format: 'RFC3986' }), { 'a+b': 'c+é' }, 'in iso-8859-1');
+        st.deepEqual(qs.parse('a+b', { format: 'RFC3986', strictNullHandling: true }), { 'a+b': null }, 'in a key without a value');
+        st.deepEqual(qs.parse('a[b+c]=d+e', options), { a: { 'b+c': 'd+e' } }, 'in a nested key');
+        st.deepEqual(qs.parse('a=b+c,d+e', { comma: true, format: 'RFC3986' }), { a: ['b+c', 'd+e'] }, 'in comma-separated values');
+        st.deepEqual(
+            qs.parse(qs.stringify({ 'a+b': 'c+d e' }), options),
+            { 'a+b': 'c+d e' },
+            'round trips `stringify` output'
+        );
+
+        st.end();
+    });
+
+    t.test('decodes `+` to a space with the RFC1738 and WHATWG formats', function (st) {
+        forEach(['RFC1738', 'WHATWG'], function (format) {
+            st.deepEqual(qs.parse('a+b=c+d%2Be', { format: format }), { 'a b': 'c d+e' }, format);
+            st.deepEqual(qs.parse('a+b=c+%E9', { charset: 'iso-8859-1', format: format }), { 'a b': 'c é' }, format + ' in iso-8859-1');
+        });
+
+        st.end();
+    });
+
     t.test('does not mutate the options argument', function (st) {
         var options = {};
         qs.parse('a[b]=true', options);

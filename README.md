@@ -543,6 +543,20 @@ var decoded = qs.parse('x=z', { decoder: function (str, defaultDecoder, charset,
 }})
 ```
 
+The decoder also receives the `format` option as a fifth argument (`undefined` when it is omitted).
+A decoder that wraps `defaultDecoder` should pass all of its arguments through,
+since the default decoding depends on `format` (for example, `RFC3986` keeps `+` literal):
+
+```javascript
+var wrappedDecode = qs.parse('a=b+c', {
+    format: 'RFC3986',
+    decoder: function (str, defaultDecoder, charset, type, format) {
+        return defaultDecoder(str, defaultDecoder, charset, type, format);
+    }
+});
+assert.deepEqual(wrappedDecode, { a: 'b+c' });
+```
+
 Examples beyond this point will be shown as though the output is not URI encoded for clarity.
 Please note that the return values in these cases *will* be URI encoded during real usage.
 
@@ -858,6 +872,16 @@ assert.equal(qs.stringify({ a: 'b c~*()' }, { format: 'WHATWG' }), 'a=b+c%7E*%28
 
 _(Note: the `WHATWG` format matches `URLSearchParams` encoding only with the default `utf-8` charset, and only when keys are encoded too, so not with `encodeValuesOnly`.
 With `charset: 'iso-8859-1'`, every format uses the same `escape`-based encoding, which leaves characters like `@` and `/` unencoded; only the space handling differs)_
+
+`parse` also accepts the `format` option.
+By default, and with the `RFC1738` and `WHATWG` formats, `+` decodes to a space.
+RFC 3986 gives `+` no special meaning, so with the `RFC3986` format it stays a literal `+`:
+
+```javascript
+assert.deepEqual(qs.parse('a=b+c'), { a: 'b c' });
+assert.deepEqual(qs.parse('a=b+c', { format: 'RFC3986' }), { a: 'b+c' });
+assert.deepEqual(qs.parse('a=b%20c', { format: 'RFC3986' }), { a: 'b c' });
+```
 
 ## Security
 
