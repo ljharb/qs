@@ -2101,6 +2101,20 @@ test('parse()', function (t) {
             );
             sst.end();
         });
+
+        st.test('orders and limits where a comma group already flattens', function (sst) {
+            sst.deepEqual(qs.parse('a=y,z&a=x', { comma: true, arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, 'an oversized group before a plain value');
+            sst.deepEqual(qs.parse('a=x&a=y,z', { comma: true, arrayLimit: 2 }), { a: { 0: 'x', 1: 'y', 2: 'z' } }, 'a group within the limit that overflows only when combined');
+            sst.deepEqual(qs.parse('a=x&a=y,z,w', { comma: true }), { a: ['x', 'y', 'z', 'w'] }, 'under the default limit');
+            sst.deepEqual(qs.parse('a[]=x&a[]=y,z', { comma: true, arrayLimit: 5 }), { a: ['x', ['y', 'z']] }, 'a `[]=` group within the limit is one element');
+            sst.deepEqual(qs.parse('a[]=,', { comma: true, arrayLimit: 0 }), { a: { 0: ['', ''] } }, 'a lone `[]=` group at arrayLimit 0');
+            sst['throws'](
+                function () { qs.parse('a=x&a=y,z,w', { comma: true, arrayLimit: 2, throwOnLimitExceeded: true }); },
+                new RangeError('Array limit exceeded. Only 2 elements allowed in an array.'),
+                'an oversized group after a plain value throws with throwOnLimitExceeded'
+            );
+            sst.end();
+        });
         st.test('does not throw for comma groups nested under bracket notation, counting each group as one element', function (sst) {
             var result = qs.parse('a[]=1,2,3&a[]=4,5,6', { comma: true, arrayLimit: 5, throwOnLimitExceeded: true });
             sst.deepEqual(result, { a: [['1', '2', '3'], ['4', '5', '6']] }, 'nested comma groups count as one element each');
