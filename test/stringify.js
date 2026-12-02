@@ -1137,6 +1137,23 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('arrayFormat=comma: an array of only an empty string is not treated as null', function (st) {
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', strictNullHandling: true }), 'a=', 'strictNullHandling keeps the =');
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', skipNulls: true }), 'a=', 'skipNulls keeps it');
+        st.equal(
+            qs.stringify({ a: [''] }, { arrayFormat: 'comma', encodeValuesOnly: true, strictNullHandling: true }),
+            'a=',
+            'encodeValuesOnly + strictNullHandling'
+        );
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', encode: false, strictNullHandling: true }), 'a=', 'encode: false + strictNullHandling');
+        st.equal(
+            qs.stringify({ a: [''] }, { arrayFormat: 'comma', commaRoundTrip: true, strictNullHandling: true }),
+            'a%5B%5D=',
+            'commaRoundTrip + strictNullHandling keeps the ='
+        );
+        st.end();
+    });
+
     t.test('arrayFormat=comma: does not crash on entries with no callable `toString`', function (st) {
         var json = JSON.parse('{ "a": ["b", { "toString": "x" }, "c"] }');
         st.equal(qs.stringify(json, { arrayFormat: 'comma' }), 'a=b,%5Bobject%20Object%5D,c', 'JSON own `toString`');
