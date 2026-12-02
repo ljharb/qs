@@ -1127,6 +1127,17 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('arrayFormat=comma: single-entry arrays', function (st) {
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma' }), 'a=', 'an array of one empty string, default');
+        st.equal(qs.stringify({ a: [''] }, { arrayFormat: 'comma', commaRoundTrip: true }), 'a%5B%5D=', 'an array of one empty string, commaRoundTrip');
+        st.equal(qs.stringify({ a: ['', ''] }, { arrayFormat: 'comma', strictNullHandling: true }), 'a=,', 'two empty strings keep the = under strictNullHandling');
+        st.equal(qs.stringify({ a: ['', ''] }, { arrayFormat: 'comma', skipNulls: true }), 'a=,', 'two empty strings are kept under skipNulls');
+        st.equal(qs.stringify({ a: [undefined] }, { arrayFormat: 'comma', strictNullHandling: true }), 'a', 'a single undefined entry is null under strictNullHandling');
+        st.equal(qs.stringify({ a: [undefined] }, { arrayFormat: 'comma', skipNulls: true }), '', 'a single undefined entry is skipped under skipNulls');
+        st.deepEqual(qs.parse('a%5B%5D=', { comma: true, strictNullHandling: true }), { a: [''] }, 'a[]= parses as an array of an empty string');
+        st.end();
+    });
+
     t.test('arrayFormat=comma: does not crash on entries with no callable `toString`', function (st) {
         var json = JSON.parse('{ "a": ["b", { "toString": "x" }, "c"] }');
         st.equal(qs.stringify(json, { arrayFormat: 'comma' }), 'a=b,%5Bobject%20Object%5D,c', 'JSON own `toString`');
