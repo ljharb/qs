@@ -496,6 +496,12 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('filter=array entries select nested keys and indices', function (st) {
+        st.equal(qs.stringify({ x: ['p', 'q'] }, { filter: ['x', null, 1] }), 'x%5B1%5D=q', 'a null entry does not select an array index');
+        st.equal(qs.stringify({ x: { 'null': 'y' } }, { filter: ['x', 'null'] }), 'x%5Bnull%5D=y', 'a string "null" entry selects the key');
+        st.end();
+    });
+
     t.test('applies sort to nested keys selected by filter=array', function (st) {
         var asc = function (a, b) { return a.localeCompare(b); };
         var desc = function (a, b) { return b.localeCompare(a); };
