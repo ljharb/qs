@@ -1416,6 +1416,27 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('a decoder that returns null for a key does not reuse the previous value', function (st) {
+        var options = {
+            arrayLimit: -1,
+            charset: 'iso-8859-1',
+            comma: true,
+            decoder: function (str, defaultDecoder, charset, type) {
+                return str ? defaultDecoder(str, defaultDecoder, charset, type) : null;
+            },
+            interpretNumericEntities: true,
+            plainObjects: true
+        };
+
+        st.deepEqual(
+            qs.parse('a=b,c&=x', options),
+            { __proto__: null, a: { __proto__: null, 0: 'b', 1: 'c' } },
+            'the parameter is dropped without converting the previous null-prototype value to a string'
+        );
+
+        st.end();
+    });
+
     t.test('does not interpret numeric entities in iso-8859-1 when `interpretNumericEntities` is absent', function (st) {
         st.deepEqual(qs.parse('foo=' + urlEncodedNumSmiley, { charset: 'iso-8859-1' }), { foo: '&#9786;' });
         st.end();
