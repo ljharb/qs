@@ -1297,6 +1297,26 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('strictMerge conflicts append in either order', function (st) {
+        st.deepEqual(
+            qs.parse('a[b]=1&a=x&a[c]=2&[a]=y'),
+            { a: { 0: { b: '1' }, 1: 'x', 2: 'y', c: '2' } },
+            'object first: a later conflict appends to the container'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a[]=y&a[c]=2&[a]=z'),
+            { a: [{ 0: 'x', 1: 'y', c: '2' }, 'z'] },
+            'a primitive combined with an array is not a conflict container'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a[b]=1&a[c]=2&[a]=y', { strictMerge: false }),
+            { a: { 0: 'x', 1: { b: '1' }, c: '2', y: true } },
+            'without strictMerge, a primitive merged into an object becomes a key'
+        );
+
+        st.end();
+    });
+
     t.test('strictMerge conflicts do not overwrite values once the container overflows', function (st) {
         st.deepEqual(
             qs.parse('a[z]=v0&a=v1&a[y]=v2&[a]=v3&[a]x=v4&a[2]=v5&[a]x1=v6', { arrayLimit: 2 }),
