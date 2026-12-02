@@ -286,6 +286,45 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('strictEmptyHandling + emptyValue', function (st) {
+        st.deepEqual(qs.parse('foo&bar=', { strictEmptyHandling: true, emptyValue: true }), { foo: true, bar: '' }, 'a key without a value gets `emptyValue`');
+        st.deepEqual(qs.parse('foo&bar=', { strictEmptyHandling: true, emptyValue: 'x' }), { foo: 'x', bar: '' }, 'a string `emptyValue`');
+        st.deepEqual(qs.parse('foo&bar=', { strictEmptyHandling: true }), { foo: null, bar: '' }, '`emptyValue` defaults to `null`');
+        st.deepEqual(qs.parse('foo&bar=', { emptyValue: true }), { foo: '', bar: '' }, '`emptyValue` without `strictEmptyHandling` does nothing');
+        st.deepEqual(qs.parse('foo', { strictNullHandling: true, emptyValue: null }), { foo: null }, '`strictNullHandling` allows a `null` `emptyValue`');
+        st.deepEqual(
+            qs.parse('a[]=b&a[]&a[]=c&a[c]', { strictEmptyHandling: true, emptyValue: true }),
+            { a: { 0: 'b', 1: true, 2: 'c', c: true } },
+            'in arrays and nested keys'
+        );
+        st.deepEqual(
+            qs.parse('a[]&b[]=', { strictEmptyHandling: true, emptyValue: 'x', allowEmptyArrays: true }),
+            { a: [], b: [] },
+            'with allowEmptyArrays, a key without a value is an empty array'
+        );
+
+        st.end();
+    });
+
+    t.test('throws on invalid strictEmptyHandling or emptyValue options', function (st) {
+        forEach([1, 'true', null], function (strictEmptyHandling) {
+            st['throws'](
+                function () { qs.parse('a', { strictEmptyHandling: strictEmptyHandling }); },
+                new TypeError('`strictEmptyHandling` option can only be `true` or `false`, when provided'),
+                'strictEmptyHandling: ' + inspect(strictEmptyHandling)
+            );
+        });
+        forEach(['', true, 0], function (emptyValue) {
+            st['throws'](
+                function () { qs.parse('a', { strictNullHandling: true, emptyValue: emptyValue }); },
+                new TypeError('`strictNullHandling` requires `emptyValue` to be `null`, when provided'),
+                'strictNullHandling with emptyValue: ' + inspect(emptyValue)
+            );
+        });
+
+        st.end();
+    });
+
     t.test('ignores a `strictNullHandling` that is not a boolean', function (st) {
         forEach([1, 'true', {}], function (strictNullHandling) {
             st.deepEqual(

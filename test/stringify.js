@@ -637,6 +637,64 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('strictEmptyHandling + emptyValue', function (st) {
+        var options = { strictEmptyHandling: true, emptyValue: true };
+
+        st.equal(qs.stringify({ foo: true, bar: 2 }, options), 'foo&bar=2', 'a value of `emptyValue` is a key without a value');
+        st.equal(qs.stringify({ a: null, b: '' }, options), 'a=&b=', '`null` is not empty when `emptyValue` is not `null`');
+        st.equal(qs.stringify({ a: { b: true } }, options), 'a%5Bb%5D', 'in a nested key');
+        st.equal(qs.stringify({ a: { b: true } }, { strictEmptyHandling: true, emptyValue: true, encodeValuesOnly: true }), 'a[b]', 'with encodeValuesOnly');
+        st.equal(qs.stringify({ a: ['b', true] }, { strictEmptyHandling: true, emptyValue: true, arrayFormat: 'brackets', encode: false }), 'a[]=b&a[]', 'in an array');
+        st.equal(qs.stringify({ foo: true }, { emptyValue: true }), 'foo=true', '`emptyValue` without `strictEmptyHandling` does nothing');
+        st.equal(qs.stringify({ a: null }, { strictEmptyHandling: true }), 'a', '`emptyValue` defaults to `null`');
+        st.equal(qs.stringify({ a: null }, { strictNullHandling: true, emptyValue: null }), 'a', '`strictNullHandling` allows a `null` `emptyValue`');
+
+        var obj = { foo: true, bar: '', baz: { quux: true } };
+        st.deepEqual(qs.parse(qs.stringify(obj, options), options), obj, 'round trips through `parse`');
+
+        st.end();
+    });
+
+    t.test('skipEmpty + emptyValue', function (st) {
+        var options = { skipEmpty: true, emptyValue: 'x' };
+
+        st.equal(qs.stringify({ a: 'x', b: 'y' }, options), 'b=y', 'skips a value of `emptyValue`');
+        st.equal(qs.stringify({ a: { b: 'x', c: 'y' } }, { skipEmpty: true, emptyValue: 'x', encode: false }), 'a[c]=y', 'in a nested key');
+        st.equal(qs.stringify({ a: null, b: 'x' }, options), 'a=', '`null` is not skipped when `emptyValue` is not `null`');
+        st.equal(qs.stringify({ a: null, b: 'c' }, { skipEmpty: true }), 'b=c', '`emptyValue` defaults to `null`');
+        st.equal(qs.stringify({ a: 'x' }, { emptyValue: 'x' }), 'a=x', '`emptyValue` without `skipEmpty` does nothing');
+
+        st.end();
+    });
+
+    t.test('throws on invalid strictEmptyHandling, skipEmpty, or emptyValue options', function (st) {
+        forEach([1, 'true', null], function (option) {
+            st['throws'](
+                function () { qs.stringify({}, { strictEmptyHandling: option }); },
+                new TypeError('`strictEmptyHandling` option can only be `true` or `false`, when provided'),
+                'strictEmptyHandling: ' + inspect(option)
+            );
+            st['throws'](
+                function () { qs.stringify({}, { skipEmpty: option }); },
+                new TypeError('`skipEmpty` option can only be `true` or `false`, when provided'),
+                'skipEmpty: ' + inspect(option)
+            );
+        });
+        forEach(['', true, 0], function (emptyValue) {
+            forEach(['strictNullHandling', 'skipNulls'], function (name) {
+                var opts = { emptyValue: emptyValue };
+                opts[name] = true;
+                st['throws'](
+                    function () { qs.stringify({}, opts); },
+                    new TypeError('`strictNullHandling` and `skipNulls` require `emptyValue` to be `null`, when provided'),
+                    name + ' with emptyValue: ' + inspect(emptyValue)
+                );
+            });
+        });
+
+        st.end();
+    });
+
     t.test('ignores a `strictNullHandling` or `skipNulls` that is not a boolean', function (st) {
         forEach([1, 'true', {}], function (option) {
             st.equal(qs.stringify({ a: null, b: 'c' }, { strictNullHandling: option }), 'a=&b=c', 'strictNullHandling: ' + inspect(option));

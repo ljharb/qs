@@ -804,6 +804,26 @@ var nullsSkipped = qs.stringify({ a: 'b', c: null}, { skipNulls: true });
 assert.equal(nullsSkipped, 'a=b');
 ```
 
+To use a value other than `null` for parameters without `=`, set the `emptyValue` option, along with the `strictEmptyHandling` flag:
+
+```javascript
+var parsedEmpty = qs.parse('a&b=', { strictEmptyHandling: true, emptyValue: true });
+assert.deepEqual(parsedEmpty, { a: true, b: '' });
+
+var strictEmpty = qs.stringify({ a: true, b: '' }, { strictEmptyHandling: true, emptyValue: true });
+assert.equal(strictEmpty, 'a&b=');
+```
+
+To skip keys whose value is `emptyValue`, use the `skipEmpty` flag:
+
+```javascript
+var emptySkipped = qs.stringify({ a: 'b', c: true }, { skipEmpty: true, emptyValue: true });
+assert.equal(emptySkipped, 'a=b');
+```
+
+`emptyValue` defaults to `null`, so `strictNullHandling` and `skipNulls` are the same as `strictEmptyHandling` and `skipEmpty` without an `emptyValue`.
+Since they conflict, passing a non-`null` `emptyValue` along with `strictNullHandling` or `skipNulls` throws a `TypeError`.
+
 If you're communicating with legacy systems, you can switch to `iso-8859-1` using the `charset` option:
 
 ```javascript
