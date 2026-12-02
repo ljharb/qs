@@ -827,6 +827,16 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('ignores a `strictNullHandling` or `skipNulls` that is not a boolean', function (st) {
+        var values = [1, 'true', {}];
+        for (var i = 0; i < values.length; ++i) {
+            st.equal(qs.stringify({ a: null, b: 'c' }, { strictNullHandling: values[i] }), 'a=&b=c', 'strictNullHandling: value at index ' + i);
+            st.equal(qs.stringify({ a: null, b: 'c' }, { skipNulls: values[i] }), 'a=&b=c', 'skipNulls: value at index ' + i);
+        }
+
+        st.end();
+    });
+
     t.test('does not mutate the options argument', function (st) {
         var options = {};
         qs.stringify({}, options);
