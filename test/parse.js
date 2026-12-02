@@ -1605,6 +1605,17 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('a decoder that returns null for a key without a value drops the parameter', function (st) {
+        var decoder = function (str, defaultDecoder, charset) {
+            return str === 'drop' ? null : defaultDecoder(str, defaultDecoder, charset);
+        };
+
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder }), { a: 'b', c: '' });
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder, strictNullHandling: true }), { a: 'b', c: null });
+
+        st.end();
+    });
+
     t.test('does not interpret numeric entities in iso-8859-1 when `interpretNumericEntities` is absent', function (st) {
         st.deepEqual(qs.parse('foo=' + urlEncodedNumSmiley, { charset: 'iso-8859-1' }), { foo: '&#9786;' });
         st.end();
