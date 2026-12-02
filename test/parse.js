@@ -972,6 +972,17 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('a decoder that returns null for a key without a value drops the parameter', function (st) {
+        var decoder = function (str) {
+            return str === 'drop' ? null : utils.decode(str);
+        };
+
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder }), { a: 'b', c: '' });
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder, strictNullHandling: true }), { a: 'b', c: null });
+
+        st.end();
+    });
+
     t.test('removes `undefined` decoder results from arrays of a key without brackets', function (st) {
         var options = {
             decoder: function (str) {
