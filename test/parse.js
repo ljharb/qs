@@ -2115,6 +2115,42 @@ test('parse()', function (t) {
             );
             sst.end();
         });
+
+        st.test('spreads an oversized comma group appended after a value within the limit', function (sst) {
+            sst.deepEqual(qs.parse('a=x&a=y,z,w', { comma: true, arrayLimit: 2 }), { a: { 0: 'x', 1: 'y', 2: 'z', 3: 'w' } }, 'a later group past the limit is flattened like an earlier one');
+            sst.deepEqual(qs.parse('a=x&a=y,z', { comma: true, arrayLimit: 1 }), { a: { 0: 'x', 1: 'y', 2: 'z' } }, 'the plain value and the group both overflow');
+            sst.deepEqual(
+                qs.parse('a=x&a=y&a=1,2,3,4', { comma: true, arrayLimit: 3 }),
+                { a: { 0: 'x', 1: 'y', 2: '1', 3: '2', 4: '3', 5: '4' } },
+                'appended after an array of combined duplicates'
+            );
+            sst.deepEqual(
+                qs.parse('a=x&a=y,z,w&a=v', { comma: true, arrayLimit: 2 }),
+                { a: { 0: 'x', 1: 'y', 2: 'z', 3: 'w', 4: 'v' } },
+                'a later plain value continues after the spread group'
+            );
+            sst.deepEqual(
+                qs.parse('a=x&a=y,z,w', { comma: true, arrayLimit: 2, plainObjects: true }),
+                { __proto__: null, a: { __proto__: null, 0: 'x', 1: 'y', 2: 'z', 3: 'w' } },
+                'with plainObjects'
+            );
+            sst.end();
+        });
+
+        st.test('spreads an oversized comma group appended to an oversized comma group', function (sst) {
+            sst.deepEqual(
+                qs.parse('a=1,2,3&a=4,5,6', { comma: true, arrayLimit: 2 }),
+                { a: { 0: '1', 1: '2', 2: '3', 3: '4', 4: '5', 5: '6' } },
+                'both groups past the limit are flattened in order'
+            );
+            sst.end();
+        });
+
+        st.test('keeps a later `[]=` comma group as one element when it is past arrayLimit 0', function (sst) {
+            sst.deepEqual(qs.parse('a[]=&a[]=,', { comma: true, arrayLimit: 0 }), { a: { 0: '', 1: ['', ''] } }, 'element 1 is the group itself, not wrapped one level deeper');
+            sst.deepEqual(qs.parse('a[]=x&a[]=y,z', { comma: true, arrayLimit: 0 }), { a: { 0: 'x', 1: ['y', 'z'] } }, 'with non-empty values');
+            sst.end();
+        });
         st.test('does not throw for comma groups nested under bracket notation, counting each group as one element', function (sst) {
             var result = qs.parse('a[]=1,2,3&a[]=4,5,6', { comma: true, arrayLimit: 5, throwOnLimitExceeded: true });
             sst.deepEqual(result, { a: [['1', '2', '3'], ['4', '5', '6']] }, 'nested comma groups count as one element each');
