@@ -1,6 +1,8 @@
 'use strict';
 
 var test = require('tape');
+var forEach = require('for-each');
+var inspect = require('object-inspect');
 var qs = require('../');
 var utils = require('../lib/utils');
 var iconv = require('iconv-lite');
@@ -157,6 +159,15 @@ test('stringify()', function (t) {
             'a%5Bb%5D=c',
             'omits nested nulls when asked'
         );
+
+        st.end();
+    });
+
+    t.test('ignores a `strictNullHandling` or `skipNulls` that is not a boolean', function (st) {
+        forEach([1, 'true', {}], function (option) {
+            st.equal(qs.stringify({ a: null, b: 'c' }, { strictNullHandling: option }), 'a=&b=c', 'strictNullHandling: ' + inspect(option));
+            st.equal(qs.stringify({ a: null, b: 'c' }, { skipNulls: option }), 'a=&b=c', 'skipNulls: ' + inspect(option));
+        });
 
         st.end();
     });
