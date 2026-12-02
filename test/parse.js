@@ -3319,6 +3319,19 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('a plain value and an index past arrayLimit', function (st) {
+        st.deepEqual(qs.parse('m[20]=y&m=x'), { m: { 20: 'y', 21: 'x' } }, 'a plain value after the index appends');
+        st.deepEqual(qs.parse('m=x&m[20]=y&m=w'), { m: { 0: 'x', 1: 'w', 20: 'y' } }, 'repeated plain values combine first');
+        st.deepEqual(qs.parse('m=x&m[0]=y', { arrayLimit: 0 }), { m: { 0: 'x', 1: 'y' } }, 'an index of 0 shifts');
+        st.deepEqual(qs.parse('m=x&m[]=y', { arrayLimit: 0 }), { m: { 0: 'x', 1: 'y' } }, 'an append shifts');
+        st['throws'](
+            function () { qs.parse('m=x&m[20]=y', { throwOnLimitExceeded: true }); },
+            new RangeError('Array limit exceeded. Only 20 elements allowed in an array.'),
+            'throws with throwOnLimitExceeded'
+        );
+        st.end();
+    });
+
     t.test('mixed notation produces consistent results when arrayLimit is exceeded', function (st) {
         var expected = { a: { 0: 'b', 1: 'c', 2: 'd' } };
 
