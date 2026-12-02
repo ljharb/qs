@@ -262,6 +262,18 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('ignores a `strictNullHandling` that is not a boolean', function (st) {
+        forEach([1, 'true', {}], function (strictNullHandling) {
+            st.deepEqual(
+                qs.parse('a&b=', { strictNullHandling: strictNullHandling }),
+                { a: '', b: '' },
+                inspect(strictNullHandling)
+            );
+        });
+
+        st.end();
+    });
+
     t.deepEqual(qs.parse('a[b]=c'), { a: { b: 'c' } }, 'parses a single nested string');
     t.deepEqual(qs.parse('a[b][c]=d'), { a: { b: { c: 'd' } } }, 'parses a double nested string');
     t.deepEqual(
