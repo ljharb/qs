@@ -2230,6 +2230,22 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('a plain value before an index past arrayLimit keeps the index as the key', function (st) {
+        st.deepEqual(qs.parse('m=x&m[20]=y'), { m: { 0: 'x', 20: 'y' } });
+        st.deepEqual(qs.parse('m=x&m[20]=y&m[21]=z'), { m: { 0: 'x', 20: 'y', 21: 'z' } }, 'a later index does not collide');
+        st.deepEqual(qs.parse('m=x&m[21]=z&m[20]=y'), { m: { 0: 'x', 20: 'y', 21: 'z' } }, 'index order does not matter');
+        st.deepEqual(qs.parse('m=x&m[1]=y', { arrayLimit: 0 }), { m: { 0: 'x', 1: 'y' } }, 'at arrayLimit 0');
+        st.deepEqual(qs.parse('m[k]=x&m[k][20]=y'), { m: { k: { 0: 'x', 20: 'y' } } }, 'nested');
+        st.deepEqual(qs.parse('m=x&m[20][b]=y'), { m: { 0: 'x', 20: { b: 'y' } } }, 'an object at the index');
+        st.deepEqual(qs.parse({ m: 'x', 'm[20]': 'y' }), { m: { 0: 'x', 20: 'y' } }, 'object input');
+        st.deepEqual(
+            qs.parse('m=x&m[20]=y', { plainObjects: true }),
+            { __proto__: null, m: { __proto__: null, 0: 'x', 20: 'y' } },
+            'plainObjects'
+        );
+        st.end();
+    });
+
     t.test('mixed notation produces consistent results when arrayLimit is exceeded', function (st) {
         var expected = { a: { 0: 'b', 1: 'c', 2: 'd' } };
 
