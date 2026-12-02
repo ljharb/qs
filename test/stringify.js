@@ -1198,6 +1198,31 @@ test('stringify()', function (t) {
             'nested array, with encodeValuesOnly'
         );
         st.equal(qs.stringify({ a: [[1, 2], 3] }, { arrayFormat: 'comma', encode: false }), 'a=1,2,3', 'nested array is still flattened');
+        st.equal(
+            qs.stringify({ a: [[new Date(0)], 'x'] }, { arrayFormat: 'comma', encode: false }),
+            'a=1970-01-01T00:00:00.000Z,x',
+            'a Date in a nested array is serialized'
+        );
+        st.equal(
+            qs.stringify(
+                { a: [[1, [new Date(0)]], 'x'] },
+                { arrayFormat: 'comma', encode: false, serializeDate: function (d) { return d.getTime(); } }
+            ),
+            'a=1,0,x',
+            'a Date in a nested array uses `serializeDate`'
+        );
+        st.equal(
+            qs.stringify({ a: [[new Date(0)], 'x'] }, { arrayFormat: 'comma' }),
+            'a=1970-01-01T00%3A00%3A00.000Z,x',
+            'a Date in a nested array is serialized before encoding'
+        );
+        var cyclicDate = [new Date(0)];
+        cyclicDate[cyclicDate.length] = cyclicDate;
+        st.equal(
+            qs.stringify({ a: cyclicDate }, { arrayFormat: 'comma', encode: false }),
+            'a=1970-01-01T00:00:00.000Z,1970-01-01T00:00:00.000Z,',
+            'a Date in a cyclic nested array is serialized, and the cycle joins as empty'
+        );
 
         var cyclic = [{ toString: 'x' }];
         cyclic[cyclic.length] = cyclic;
