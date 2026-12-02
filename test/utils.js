@@ -313,6 +313,15 @@ test('merge()', function (t) {
             s2t.end();
         });
 
+        st.test('merges an overflow object without index 0 into a primitive, keeping its indices', function (s2t) {
+            var overflow = utils.markOverflow({ 20: 'y' }, 20);
+            var merged = utils.merge('c', overflow);
+            s2t.ok(utils.isOverflow(merged), 'result is marked as overflow');
+            s2t.deepEqual(merged, { 0: 'c', 20: 'y' }, 'the primitive takes 0, the source keeps 20');
+            s2t.deepEqual(utils.merge(merged, 'd'), { 0: 'c', 20: 'y', 21: 'd' }, 'the next value lands after the highest index');
+            s2t.end();
+        });
+
         st.test('merges overflow object with multiple values into primitive', function (s2t) {
             // Create an overflow object via combine: 3 elements (indices 0-2) with limit 0
             var overflow = utils.combine(['b', 'c'], 'd', 0, false);
