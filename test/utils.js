@@ -158,6 +158,24 @@ test('merge()', function (t) {
             s2t.end();
         });
 
+        st.test('with strictMerge, repeated conflicts when the primitive comes first', function (s2t) {
+            var opts = { strictMerge: true };
+            var wrapped = utils.merge('baz', { foo: 'bar' }, opts);
+            s2t.deepEqual(wrapped, ['baz', { foo: 'bar' }], 'first conflict wraps in an array');
+
+            var withObject = utils.merge(wrapped, { qux: 'quux' }, opts);
+            s2t.deepEqual(withObject, { 0: 'baz', 1: { foo: 'bar' }, qux: 'quux' }, 'merging an object converts the wrapper to an object');
+
+            var combined = utils.merge('baz', ['corge'], opts);
+            s2t.deepEqual(
+                utils.merge(utils.merge(combined, { qux: 'quux' }, opts), 'grault', opts),
+                [{ 0: 'baz', 1: 'corge', qux: 'quux' }, 'grault'],
+                'a primitive combined with an array is not a conflict container'
+            );
+
+            s2t.end();
+        });
+
         st.test('with strictMerge, a caller-supplied array is still wrapped, not appended to', function (s2t) {
             var merged = utils.merge({ 0: 'a', 1: 'b' }, 'c', { strictMerge: true });
             s2t.deepEqual(merged, [{ 0: 'a', 1: 'b' }, 'c'], 'an unmarked object with numeric keys is wrapped');
