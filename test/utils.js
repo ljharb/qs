@@ -21,6 +21,14 @@ test('merge()', function (t) {
 
     t.deepEqual(utils.merge({ a: '1' }, 0), { a: '1', 0: true }, 'merges 0 into an object instead of dropping it');
 
+    var mergeDate = new Date(0);
+    t.deepEqual(utils.merge(mergeDate, { c: 'x' }), [new Date(0), { c: 'x' }], 'merges an object into a Date as two values');
+    t.deepEqual(Object.keys(mergeDate), [], 'does not add a key to the Date target');
+    t.deepEqual(utils.merge({ c: 'x' }, mergeDate), [{ c: 'x' }, new Date(0)], 'merges a Date into an object as two values without strictMerge');
+    t.deepEqual(utils.merge(['x'], mergeDate), ['x', new Date(0)], 'appends a Date to an array');
+    t.deepEqual(utils.merge(mergeDate, 'x'), [new Date(0), 'x'], 'merges a primitive into a Date as two values');
+    t.deepEqual(Object.keys(mergeDate), [], 'does not add a primitive as a key on the Date target');
+
     var oneMerged = utils.merge({ foo: 'bar' }, { foo: { first: '123' } });
     t.deepEqual(oneMerged, { foo: ['bar', { first: '123' }] }, 'merges a standalone and an object into an array');
 
