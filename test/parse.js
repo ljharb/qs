@@ -681,6 +681,45 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object input: a Date or RegExp that shares a key with a bracket key is a value, and is not mutated', function (st) {
+        var date = new Date(0);
+        var dateFirst = qs.parse({ b: date, 'b[c]': 'x' });
+        st.deepEqual(dateFirst, { b: [new Date(0), { c: 'x' }] }, 'a Date then a bracket key wraps both');
+        st.equal(dateFirst.b[0], date, 'the Date is kept by identity');
+        st.deepEqual(Object.keys(date), [], 'the input Date gains no property');
+
+        var dateLast = qs.parse({ 'b[0]': 'x', b: date });
+        st.deepEqual(dateLast, { b: ['x', new Date(0)] }, 'a Date after an index is appended');
+        st.equal(dateLast.b[1], date, 'the appended Date is kept by identity');
+
+        var re = /re/;
+        var reLast = qs.parse({ 'b[c]': 'x', b: re });
+        st.deepEqual(reLast, { b: [{ c: 'x' }, /re/] }, 'a RegExp after a bracket key wraps both');
+        st.equal(reLast.b[1], re, 'the RegExp is kept by identity');
+
+        var reFirst = qs.parse({ b: re, 'b[c]': 'x' });
+        st.deepEqual(reFirst, { b: [/re/, { c: 'x' }] }, 'a RegExp then a bracket key wraps both');
+        st.deepEqual(Object.keys(re), [], 'the input RegExp gains no property');
+
+        var dateAppend = qs.parse({ b: date, 'b[]': 'y' });
+        st.deepEqual(dateAppend, { b: [new Date(0), 'y'] }, 'a Date then an append gives two elements');
+        st.equal(dateAppend.b[0], date, 'the Date before an append is kept by identity');
+
+        st.deepEqual(
+            qs.parse({ b: date, '[b]': 'x' }),
+            { b: [new Date(0), 'x'] },
+            'without strictMerge, a primitive does not become a key on the Date'
+        );
+        st.deepEqual(Object.keys(date), [], 'the input Date still gains no property');
+        st.deepEqual(
+            qs.parse({ 'b[c]': 'x', b: date }),
+            { b: [{ c: 'x' }, new Date(0)] },
+            'without strictMerge, a Date after a bracket key wraps both'
+        );
+
+        st.end();
+    });
+
     t.test('does not blow up when Buffer global is missing', function (st) {
         var tempBuffer = global.Buffer;
         delete global.Buffer;
