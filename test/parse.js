@@ -2,6 +2,7 @@
 
 var test = require('tape');
 var forEach = require('for-each');
+var inspect = require('object-inspect');
 var qs = require('../');
 var utils = require('../lib/utils');
 var iconv = require('iconv-lite');
@@ -82,6 +83,18 @@ test('parse()', function (t) {
             { 'a]]': { b: { 'c.d': 'e' } } },
             'stray close brackets do not unbalance a later bracket segment'
         );
+
+        st.end();
+    });
+
+    t.test('ignores a `strictNullHandling` that is not a boolean', function (st) {
+        forEach([1, 'true', {}], function (strictNullHandling) {
+            st.deepEqual(
+                qs.parse('a&b=', { strictNullHandling: strictNullHandling }),
+                { a: '', b: '' },
+                inspect(strictNullHandling)
+            );
+        });
 
         st.end();
     });
