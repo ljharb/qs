@@ -936,6 +936,16 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object input: a value that shares a key with a bracket key is wrapped with it', function (st) {
+        st.deepEqual(qs.parse({ 'b[c]': 'x', b: 3 }), { b: [{ c: 'x' }, 3] }, 'a primitive after a bracket key');
+        st.deepEqual(qs.parse({ b: 3, 'b[c]': 'x' }), { b: [3, { c: 'x' }] }, 'a primitive before a bracket key');
+
+        var date = new Date(0);
+        st.equal(qs.parse({ a: date }).a, date, 'a lone Date is kept by identity');
+
+        st.end();
+    });
+
     t.test('does not blow up when Buffer global is missing', function (st) {
         var restore = mockProperty(global, 'Buffer', { 'delete': true });
 
