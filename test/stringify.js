@@ -549,6 +549,17 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('skips null/undefined entries in filter=array below the top level', function (st) {
+        st.equal(qs.stringify({ x: { 'null': 'y', c: 'd' } }, { filter: ['x', null] }), '', 'null');
+        st.equal(qs.stringify({ x: { undefined: 'y', c: 'd' } }, { filter: ['x', undefined] }), '', 'undefined');
+        st.equal(
+            qs.stringify({ x: { 'null': 'y', undefined: 'z', c: 'd' } }, { filter: ['x', null, undefined, 'c'] }),
+            'x%5Bc%5D=d',
+            'remaining keys are kept'
+        );
+        st.end();
+    });
+
     t.test('applies sort to nested keys selected by filter=array', function (st) {
         var asc = function (a, b) { return a.localeCompare(b); };
         var desc = function (a, b) { return b.localeCompare(a); };
