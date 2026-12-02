@@ -47,6 +47,20 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('ignores a `strictNullHandling` that is not a boolean', function (st) {
+        var options = [1, 'true', {}];
+        var labels = ['1', '\'true\'', '{}'];
+        for (var i = 0; i < options.length; ++i) {
+            st.deepEqual(
+                qs.parse('a&b=', { strictNullHandling: options[i] }),
+                { a: '', b: '' },
+                labels[i]
+            );
+        }
+
+        st.end();
+    });
+
     t.test('comma: false', function (st) {
         st.deepEqual(qs.parse('a[]=b&a[]=c'), { a: ['b', 'c'] });
         st.deepEqual(qs.parse('a[0]=b&a[1]=c'), { a: ['b', 'c'] });
