@@ -1040,6 +1040,17 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('a decoder that returns null for a key without a value drops the parameter', function (st) {
+        var decoder = function (str, defaultDecoder, charset) {
+            return str === 'drop' ? null : defaultDecoder(str, defaultDecoder, charset);
+        };
+
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder }), { a: 'b', c: '' });
+        st.deepEqual(qs.parse('a=b&drop&c', { decoder: decoder, strictNullHandling: true }), { a: 'b', c: null });
+
+        st.end();
+    });
+
     t.test('keeps the holes in sparse arrays a decoder returns when combining duplicates', function (st) {
         var decoder = function (str, defaultDecoder) {
             if (str !== 'a' && str !== 'a[4]') {
