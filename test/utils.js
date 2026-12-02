@@ -354,6 +354,23 @@ test('combine()', function (t) {
             s2t.end();
         });
 
+        st.test('spreads an overflow object passed as the second argument', function (s2t) {
+            var group = utils.combine([], ['b', 'c', 'd'], 2, false);
+            s2t.ok(utils.isOverflow(group), 'the group is marked as overflow');
+
+            var combined = utils.combine('a', group, 2, false);
+            s2t.deepEqual(combined, { 0: 'a', 1: 'b', 2: 'c', 3: 'd' }, 'values follow a primitive at successive indices');
+            s2t.ok(utils.isOverflow(combined), 'the result is marked as overflow');
+            s2t.deepEqual(utils.combine(combined, 'e', 2, false), { 0: 'a', 1: 'b', 2: 'c', 3: 'd', 4: 'e' }, 'the next append continues after the last index');
+
+            var afterArray = utils.combine(['x', 'y'], utils.combine([], ['b', 'c', 'd'], 2, false), 10, false);
+            s2t.deepEqual(afterArray, { 0: 'x', 1: 'y', 2: 'b', 3: 'c', 4: 'd' }, 'values follow an array at successive indices');
+
+            var both = utils.combine(utils.combine([], ['a', 'b', 'c'], 2, false), utils.combine([], ['d', 'e', 'f'], 2, false), 2, false);
+            s2t.deepEqual(both, { 0: 'a', 1: 'b', 2: 'c', 3: 'd', 4: 'e', 5: 'f' }, 'values follow an overflow object at successive indices');
+            s2t.end();
+        });
+
         st.test('does not treat plain object with numeric keys as overflow', function (s2t) {
             var plainObj = { 0: 'a', 1: 'b' };
             s2t.notOk(utils.isOverflow(plainObj), 'plain object is not marked as overflow');
