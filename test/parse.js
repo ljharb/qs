@@ -39,6 +39,14 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('decodes `+` to a space in keys and values', function (st) {
+        st.deepEqual(qs.parse('a+b=c+d'), { 'a b': 'c d' }, 'without an escape');
+        st.deepEqual(qs.parse('a+b%21=c+d%2Be'), { 'a b!': 'c d+e' }, 'with an escape');
+        st.deepEqual(qs.parse('a+b', { strictNullHandling: true }), { 'a b': null }, 'in a key without a value');
+
+        st.end();
+    });
+
     t.test('comma: false', function (st) {
         st.deepEqual(qs.parse('a[]=b&a[]=c'), { a: ['b', 'c'] });
         st.deepEqual(qs.parse('a[0]=b&a[1]=c'), { a: ['b', 'c'] });
