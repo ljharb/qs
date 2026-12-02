@@ -679,6 +679,14 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object-input comma values and arrayLimit', function (st) {
+        st.deepEqual(qs.parse('a=y,z', { comma: true, arrayLimit: 0 }), { a: { 0: 'y', 1: 'z' } }, 'string input converts');
+        st.deepEqual(qs.parse({ a: 'y,z,w' }, { comma: true, arrayLimit: 3 }), { a: ['y', 'z', 'w'] }, 'exactly at the limit stays an array');
+        st.deepEqual(qs.parse({ a: ['y', 'z', 'w'] }, { comma: true, arrayLimit: 2 }), { a: ['y', 'z', 'w'] }, 'a caller-built array is not converted');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 2 }), { a: { 0: 'y', 1: 'z', 2: 'w' } }, 'under [] it converts');
+        st.end();
+    });
+
     t.test('use number decoder, parses string that has one number with comma option enabled', function (st) {
         var decoder = function (str, defaultDecoder, charset, type) {
             if (!isNaN(Number(str))) {
