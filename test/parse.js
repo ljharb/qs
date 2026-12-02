@@ -2412,6 +2412,18 @@ test('`duplicates` option', function (t) {
         st.end();
     });
 
+    t.test('the hex case of a decoded key escape does not split a key', function (st) {
+        st.deepEqual(qs.parse('a%252eb=x&a%252Eb=y', { decodeDotInKeys: true, duplicates: 'last' }), { 'a.b': 'y' }, 'decodeDotInKeys, last');
+        st.deepEqual(qs.parse('a%252eb=x&a%252Eb=y', { decodeDotInKeys: true, duplicates: 'first' }), { 'a.b': 'x' }, 'decodeDotInKeys, first');
+        st.deepEqual(qs.parse('a%252eb&a%252Eb=y', { decodeDotInKeys: true, duplicates: 'last' }), { 'a.b': 'y' }, 'decodeDotInKeys, last, first key has no `=`');
+        st.deepEqual(
+            qs.parse('a.b%252ec=x&a.b%252Ec=y', { allowDots: true, decodeDotInKeys: true, duplicates: 'last' }),
+            { a: { 'b.c': 'y' } },
+            'decodeDotInKeys with allowDots, last'
+        );
+        st.end();
+    });
+
     t.deepEqual(
         qs.parse('foo=bar&foo=baz'),
         { foo: ['bar', 'baz'] },
