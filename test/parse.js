@@ -322,9 +322,18 @@ test('parse()', function (t) {
 
     t.test('currently moves the key/value split to a later `]=` when the first `=` comes before any bracket group', function (st) {
         characterizeParse(st, 'a=b[c]=d', undefined, { 'a=b': { c: 'd' } }, 'literal brackets after the first `=`');
-        characterizeParse(st, 'q=%5B1%5D=2', undefined, { 'q=': ['2'] }, 'encoded brackets collapse to an array');
-        characterizeParse(st, 'role=guest%5Bx%5Dy%5D=z', undefined, { 'role=guest': { x: 'z' } }, 'group opens after the first `=`, and the text after it is dropped');
-        characterizeParse(st, 'role=guest%5D=admin', undefined, { 'role=guest]': 'admin' }, 'encoded `]=` with no bracket group at all');
+        characterizeParse(st, 'a=%5Bx]=1', undefined, { 'a=': { x: '1' } }, 'a literal `]=` after encoded brackets');
+        characterizeParse(st, 'a%5Bk=v]=w', { delimiter: '[' }, { a: '', 'k=v]': 'w' }, 'an encoded bracket that splits as the delimiter');
+        st.end();
+    });
+
+    t.test('splits on the first `=` when encoded brackets come after it', function (st) {
+        st.deepEqual(qs.parse('q=%5B1%5D=2'), { q: '[1]=2' }, 'encoded brackets after the first `=`');
+        st.deepEqual(qs.parse('role=guest%5Bx%5Dy%5D=z'), { role: 'guest[x]y]=z' }, 'a group that opens after the first `=`');
+        st.deepEqual(qs.parse('role=guest%5D=admin'), { role: 'guest]=admin' }, 'encoded `]=` with no bracket group at all');
+        st.deepEqual(qs.parse('q=x%5B%5D=1'), { q: 'x[]=1' }, 'an encoded `[]=` in the value does not make the key an array');
+        st.deepEqual(qs.parse('next=/search?filter%5Bname%5D=x'), { next: '/search?filter[name]=x' }, 'a URL with a bracketed parameter as the value');
+        st.deepEqual(qs.parse('a=%5Bx%5D=1&b=%5By%5D=2'), { a: '[x]=1', b: '[y]=2' }, 'more than one such parameter');
         st.end();
     });
 
