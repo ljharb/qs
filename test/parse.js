@@ -1431,6 +1431,24 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('passes the charset chosen by the utf8 sentinel to a custom decoder', function (st) {
+        var seen = {};
+        qs.parse('utf8=' + urlEncodedNumCheckmark + '&a=b', {
+            charsetSentinel: true,
+            decoder: function (str, defaultDecoder, charset, type) {
+                seen[charset + '|' + type] = true;
+                return defaultDecoder(str, defaultDecoder, charset);
+            }
+        });
+        st.deepEqual(seen, { 'iso-8859-1|key': true, 'iso-8859-1|value': true });
+        st.end();
+    });
+
+    t.test('treats a utf8 parameter as a normal key without charsetSentinel', function (st) {
+        st.deepEqual(qs.parse('utf8=' + urlEncodedCheckmarkInUtf8 + '&a=b'), { utf8: '✓', a: 'b' });
+        st.end();
+    });
+
     t.test('interprets numeric entities in iso-8859-1 when `interpretNumericEntities`', function (st) {
         st.deepEqual(qs.parse('foo=' + urlEncodedNumSmiley, { charset: 'iso-8859-1', interpretNumericEntities: true }), { foo: '☺' });
         st.end();
