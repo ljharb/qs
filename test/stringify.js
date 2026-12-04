@@ -363,6 +363,11 @@ test('stringify()', function (t) {
             TypeError,
             'throws when `commaRoundTrip` is not a boolean'
         );
+        st['throws'](
+            function () { qs.stringify({}, { commaRoundTrip: null }); },
+            TypeError,
+            'throws when `commaRoundTrip` is null'
+        );
 
         st.end();
     });
