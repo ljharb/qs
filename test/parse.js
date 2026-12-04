@@ -2842,6 +2842,124 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('converts an oversized indexed comma group but keeps a `[]=` group nested', function (st) {
+        st.deepEqual(qs.parse('a[]=1,2,3,4', { comma: true, arrayLimit: 3 }), { a: [['1', '2', '3', '4']] }, 'a `[]=` group stays a nested array');
+        st.deepEqual(qs.parse('a[0]=1,2,3,4', { comma: true, arrayLimit: 3 }), { a: [{ 0: '1', 1: '2', 2: '3', 3: '4' }] }, 'an indexed group becomes an object');
+        st.end();
+    });
+
+    t.test('throws on an oversized comma part even when duplicates discards or replaces it', function (st) {
+        var error = new RangeError('Array limit exceeded. Only 2 elements allowed in an array.');
+        st['throws'](
+            function () { qs.parse('a=1,2,3&a=y', { comma: true, arrayLimit: 2, throwOnLimitExceeded: true, duplicates: 'last' }); },
+            error,
+            'last: a part that is later replaced'
+        );
+        st['throws'](
+            function () { qs.parse('a=x&a=1,2,3', { comma: true, arrayLimit: 2, throwOnLimitExceeded: true, duplicates: 'first' }); },
+            error,
+            'first: a part that is discarded'
+        );
+        st.end();
+    });
+
+    t.test('only a canonical non-negative integer is an array index', function (st) {
+        st.deepEqual(qs.parse('a[01]=x'), { a: { '01': 'x' } }, 'a leading zero makes an object key');
+        st.deepEqual(qs.parse('a[%2B1]=x'), { a: { '+1': 'x' } }, 'a sign makes an object key');
+        st.deepEqual(qs.parse('a[1e1]=x'), { a: { '1e1': 'x' } }, 'exponent notation makes an object key');
+        st.deepEqual(qs.parse('a[1.0]=x'), { a: { '1.0': 'x' } }, 'a decimal point makes an object key');
+        st.deepEqual(qs.parse('a[1]=x'), { a: ['x'] }, 'a canonical index makes an array');
+        st.end();
+    });
+
+    t.test('a repeated explicit index is a duplicate key', function (st) {
+        st.deepEqual(qs.parse('a[0]=b&a[0]=c'), { a: [['b', 'c']] }, 'combine: the values combine at that index');
+        st.deepEqual(qs.parse('a[0]=b&a[0]=c', { duplicates: 'first' }), { a: ['b'] }, 'first');
+        st.deepEqual(qs.parse('a[0]=b&a[0]=c', { duplicates: 'last' }), { a: ['c'] }, 'last');
+        st.end();
+    });
+
+    t.test('strictMerge wraps only the first conflict; later pieces merge into the array', function (st) {
+        st.deepEqual(qs.parse('a[z]=o&a=p'), { a: [{ z: 'o' }, 'p'] }, 'two conflicting pieces wrap');
+        st.deepEqual(qs.parse('a[z]=o&a=p&a[y]=q'), { a: { 0: { z: 'o' }, 1: 'p', y: 'q' } }, 'a later named key converts the array to an object');
+        st.deepEqual(qs.parse('a[20]=x&a=y'), { a: { 20: 'x', 21: 'y' } }, 'a plain value appends to an overflow object as it does to an array');
+        st.end();
+    });
+
+    t.test('appending objects with `[]` merges them into one element; indices give separate objects', function (st) {
+        st.deepEqual(qs.parse('a[][b]=c&a[][d]=e'), { a: [{ b: 'c', d: 'e' }] });
+        st.deepEqual(qs.parse('a[][b]=c&a[][b]=e'), { a: [{ b: ['c', 'e'] }] });
+        st.deepEqual(qs.parse('a[0][b]=c&a[1][d]=e'), { a: [{ b: 'c' }, { d: 'e' }] });
+        st.end();
+    });
+
+    t.test('object input: a falsy primitive merged into an array is kept', function (st) {
+        st.deepEqual(qs.parse({ 'a[0]': 'x', a: 0 }), { a: ['x', 0] });
+        st.deepEqual(qs.parse({ 'a[0]': 'x', a: false }), { a: ['x', false] });
+        st.deepEqual(qs.parse({ 'a[0]': 'x', a: '' }), { a: ['x', ''] });
+        st.deepEqual(qs.parse({ 'a[0]': 'x', a: 1 }), { a: ['x', 1] });
+        st.end();
+    });
+
+    t.test('a trailing `[]` keeps its append meaning when `depth` keeps the key literal', function (st) {
+        st.deepEqual(qs.parse('a[]=1&a[]=2', { depth: 0, duplicates: 'last' }), { 'a[]': ['1', '2'] });
+        st.deepEqual(qs.parse('a[]=1&a[]=2', { depth: 0, duplicates: 'first' }), { 'a[]': ['1', '2'] });
+        st.deepEqual(qs.parse('a[b][]=1&a[b][]=2', { depth: 1, duplicates: 'last' }), { a: { b: { '[]': ['1', '2'] } } });
+        st.deepEqual(qs.parse('r[]=a,b&r[]=c', { depth: 0, comma: true }), { 'r[]': [['a', 'b'], 'c'] });
+        st.deepEqual(qs.parse('a[0]=b,c', { depth: 0, comma: true }), { 'a[0]': ['b', 'c'] }, 'a literal index does not group');
+        st.end();
+    });
+
+    t.test('a dropped prototype parameter adds nothing to the result', function (st) {
+        st.deepEqual(qs.parse('toString=&toString=', { arrayLimit: -1 }), {});
+        st.deepEqual(qs.parse('toString[0]=1', { arrayLimit: 0, throwOnLimitExceeded: true }), {});
+        st.deepEqual(qs.parse('toString[n][toString]=', { depth: 1, strictDepth: true }), {});
+        st.end();
+    });
+
+    t.test('a nested `__proto__` segment is skipped, not assigned', function (st) {
+        st.test('by default, the parameter is dropped', { skip: !{}.hasOwnProperty.call(Object.prototype, '__proto__') }, function (sst) {
+            sst.deepEqual(qs.parse('a[b][__proto__]=x'), {});
+            sst.end();
+        });
+
+        var allowed = qs.parse('a[b][__proto__]=x', { allowPrototypes: true });
+        st.deepEqual(allowed, { a: { b: {} } }, 'allowPrototypes: the parents are created');
+        st.equal(Object.getPrototypeOf(allowed.a.b), Object.prototype, 'allowPrototypes: the prototype is untouched');
+
+        st.test('plainObjects: the parents are created', { skip: !hasProto }, function (sst) {
+            sst.deepEqual(
+                qs.parse('a[b][__proto__]=x', { plainObjects: true }),
+                { __proto__: null, a: { __proto__: null, b: { __proto__: null } } }
+            );
+            sst.end();
+        });
+
+        st.end();
+    });
+
+    t.test('allowDots: a dot that is not followed by a name stays in the key', function (st) {
+        st.deepEqual(qs.parse('a.=x', { allowDots: true }), { 'a.': 'x' }, 'a trailing dot');
+        st.deepEqual(qs.parse('a..b=x', { allowDots: true }), { 'a.': { b: 'x' } }, 'a double dot: the first dot is literal');
+        st.deepEqual(qs.parse('a.[b]=x', { allowDots: true }), { 'a.': { b: 'x' } }, 'a dot before a bracket is literal');
+        st.end();
+    });
+
+    t.test('duplicates compares keys as spelled, not the paths they reach', function (st) {
+        st.deepEqual(qs.parse('r.r=x&r[r]=y', { allowDots: true, duplicates: 'last' }), { r: { r: ['x', 'y'] } }, 'last: dot and bracket spellings merge');
+        st.deepEqual(qs.parse('r.r=x&r[r]=y', { allowDots: true, duplicates: 'first' }), { r: { r: ['x', 'y'] } }, 'first: dot and bracket spellings merge');
+        st.deepEqual(qs.parse('r[r]=x&r[r]=y', { allowDots: true, duplicates: 'last' }), { r: { r: 'y' } }, 'last: one spelling');
+        st.deepEqual(qs.parse('[a]=x&a=y', { duplicates: 'last' }), { a: ['x', 'y'] }, 'last: bracketed and plain spellings merge');
+        st.end();
+    });
+
+    t.test('a value with a malformed escape is left wholly undecoded', function (st) {
+        st.deepEqual(qs.parse('a=%20%'), { a: '%20%' }, 'a valid escape next to a lone % is not decoded');
+        st.deepEqual(qs.parse('a=%20%zz'), { a: '%20%zz' }, 'a valid escape next to an invalid one is not decoded');
+        st.deepEqual(qs.parse('a=%20%', { charset: 'iso-8859-1' }), { a: ' %' }, 'iso-8859-1 decodes each valid escape');
+        st.end();
+    });
+
     t.end();
 });
 
