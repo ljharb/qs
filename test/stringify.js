@@ -902,6 +902,26 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('a recognized `arrayFormat` takes precedence over `indices`', function (st) {
+        st.equal(qs.stringify({ a: ['b', 'c'] }, { indices: true, arrayFormat: 'repeat' }), 'a=b&a=c', '`arrayFormat: repeat` wins over `indices: true`');
+        st.equal(qs.stringify({ a: ['b', 'c'] }, { indices: false, arrayFormat: 'brackets', encode: false }), 'a[]=b&a[]=c', '`arrayFormat: brackets` wins over `indices: false`');
+        st.equal(qs.stringify({ a: ['b', 'c'] }, { indices: false, arrayFormat: 'indices', encode: false }), 'a[0]=b&a[1]=c', '`arrayFormat: indices` wins over `indices: false`');
+        st.end();
+    });
+
+    t.test('a `filter` function receives each key as it will be written', function (st) {
+        var prefixes = [];
+        qs.stringify({ a: { b: 'c' } }, {
+            allowDots: true,
+            filter: function (prefix, value) {
+                prefixes[prefixes.length] = prefix;
+                return value;
+            }
+        });
+        st.deepEqual(prefixes, ['', 'a', 'a.b'], 'with dots under allowDots');
+        st.end();
+    });
+
     t.end();
 });
 
