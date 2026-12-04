@@ -255,6 +255,17 @@ Note that keys with bracket notation (`[]`) always combine into arrays, regardle
 assert.deepEqual(qs.parse('a=1&a=2&b[]=1&b[]=2', { duplicates: 'last' }), { a: '2', b: ['1', '2'] });
 ```
 
+This applies to any key that ends in `[]`, even when `depth` keeps the key literal:
+```javascript
+assert.deepEqual(qs.parse('a[]=1&a[]=2', { depth: 0, duplicates: 'last' }), { 'a[]': ['1', '2'] });
+```
+
+`duplicates` compares keys as they are written (after decoding), not the paths they lead to.
+Differently spelled keys that lead to the same path, like `a.b` and `a[b]` with `allowDots`, are always merged, regardless of `duplicates`:
+```javascript
+assert.deepEqual(qs.parse('a.b=x&a[b]=y', { allowDots: true, duplicates: 'last' }), { a: { b: ['x', 'y'] } });
+```
+
 If you have to deal with legacy browsers or services, there's also support for decoding percent-encoded octets as iso-8859-1:
 
 ```javascript
@@ -315,7 +326,13 @@ var withIndexes = qs.parse('a[1]=c&a[0]=b');
 assert.deepEqual(withIndexes, { a: ['b', 'c'] });
 ```
 
-Note that the only difference between an index in an array and a key in an object is that the value between the brackets must be a number to create an array.
+Note that the only difference between an index in an array and a key in an object is that the value between the brackets must be a non-negative integer, written without a leading zero, a sign, a decimal point, or an exponent, to create an array.
+Anything else, like `a[01]`, `a[+1]`, or `a[1e1]`, is an object key:
+
+```javascript
+assert.deepEqual(qs.parse('a[01]=b'), { a: { '01': 'b' } });
+```
+
 When creating arrays with specific indices, **qs** will compact a sparse array to only the existing values preserving their order:
 
 ```javascript
@@ -376,6 +393,12 @@ With the default `throwOnLimitExceeded: false`, exceeding `arrayLimit` never rej
 This conversion is itself a safeguard: it avoids allocating a huge sparse array for input like `a[999999999]`.
 If you need a hard limit that rejects oversized arrays in untrusted query strings, set `throwOnLimitExceeded: true`.
 `throwOnLimitExceeded` still limits each array separately, not the total: with `comma: true`, each comma-separated group under `a[]=` counts as one element of the outer array, and can itself hold up to `arrayLimit` elements.
+Without `throwOnLimitExceeded`, a comma-separated group under `a[]=` that is past `arrayLimit` stays a nested array, while one under an index is converted to an object, like any other oversized array:
+
+```javascript
+assert.deepEqual(qs.parse('a[]=1,2,3,4', { comma: true, arrayLimit: 3 }), { a: [['1', '2', '3', '4']] });
+assert.deepEqual(qs.parse('a[0]=1,2,3,4', { comma: true, arrayLimit: 3 }), { a: [{ 0: '1', 1: '2', 2: '3', 3: '4' }] });
+```
 
 To prevent array syntax (`a[]`, `a[0]`) from being parsed as arrays, set `parseArrays` to `false`.
 Note that duplicate keys (e.g. `a=b&a=c`) may still produce arrays when `duplicates` is `'combine'` (the default).
@@ -397,6 +420,13 @@ When a key appears as both a plain value and an object, **qs** will by default w
 ```javascript
 assert.deepEqual(qs.parse('a[b]=c&a=d'), { a: [{ b: 'c' }, 'd'] });
 assert.deepEqual(qs.parse('a=d&a[b]=c'), { a: ['d', { b: 'c' }] });
+```
+
+Only the first conflict wraps.
+After that, the array is merged like any other: a later plain value is appended, and a later object key turns it into an object, as with mixed notation:
+
+```javascript
+assert.deepEqual(qs.parse('a[b]=c&a=d&a[e]=f'), { a: { 0: { b: 'c' }, 1: 'd', e: 'f' } });
 ```
 
 To restore the legacy behavior (where the primitive is used as a key with value `true`), set `strictMerge` to `false`:
@@ -587,6 +617,8 @@ qs.stringify({ a: ['b', 'c'] }, { arrayFormat: 'comma' })
 // 'a=b,c'
 ```
 
+When both are given, `arrayFormat` takes precedence over the older `indices` option, which is only used when `arrayFormat` is not one of these values.
+
 Note: when using `arrayFormat` set to `'comma'`, you can also pass the `commaRoundTrip` option set to `true` or `false`, to append `[]` on single-item arrays, so that they can round trip through a parse.
 
 With `arrayFormat` set to `'comma'`, each item is encoded on its own and the items are joined with a literal comma, in every `format`, so that items containing commas can round trip through a parse with `comma: true`:
@@ -702,6 +734,7 @@ assert.equal(qs.stringify({ a: 'c', z: 'y', b : 'f' }, { sort: alphabeticalSort 
 
 Finally, you can use the `filter` option to restrict which keys will be included in the stringified output.
 If you pass a function, it will be called for each key to obtain the replacement value.
+The function receives each key as it will be written, before encoding: `e[f]` by default, or `e.f` with `allowDots`.
 Otherwise, if you pass an array, it will be used to select properties and array indices for stringification:
 
 ```javascript
