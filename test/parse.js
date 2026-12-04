@@ -672,6 +672,17 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object input: a value merged into a cyclic value', function (st) {
+        var outer = {};
+        outer.x = outer;
+        var result = qs.parse({ 'a[0]': 'x', a: [outer, { x: { y: 'z' } }] });
+        st.equal(result.a[0], 'x');
+        st.equal(result.a[1].x, result.a[1], 'the merged copy keeps the cycle');
+        st.equal(result.a[1].y, 'z', 'the other value\'s keys are merged in');
+
+        st.end();
+    });
+
     t.test('object input: a value that shares a key with a bracket key is wrapped with it', function (st) {
         st.deepEqual(qs.parse({ b: 3, 'b[c]': 'x' }), { b: [3, { c: 'x' }] }, 'a primitive before a bracket key');
 
