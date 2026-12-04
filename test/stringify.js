@@ -7,6 +7,7 @@ var qs = require('../');
 var utils = require('../lib/utils');
 var iconv = require('iconv-lite');
 var SaferBuffer = require('safer-buffer').Buffer;
+var hasSymbols = require('has-symbols');
 var emptyTestCases = require('./empty-keys-cases').emptyTestCases;
 
 test('stringify()', function (t) {
@@ -649,6 +650,13 @@ test('stringify()', function (t) {
             'a=b,,c',
             'empty array entry is still empty'
         );
+
+        st.end();
+    });
+
+    t.test('arrayFormat=comma: a Symbol entry is written as other formats write it', { skip: !hasSymbols() }, function (st) {
+        st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma' }), 'a=Symbol%28x%29,b');
+        st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma', encodeValuesOnly: true }), 'a=Symbol%28x%29,b');
 
         st.end();
     });
