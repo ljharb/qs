@@ -1454,6 +1454,13 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('arrayFormat=comma: a Symbol entry is written as other formats write it', { skip: !hasSymbols() }, function (st) {
+        st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma' }), 'a=Symbol%28x%29,b');
+        st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma', encodeValuesOnly: true }), 'a=Symbol%28x%29,b');
+
+        st.end();
+    });
+
     t.test('stringifies a null object', { skip: !hasProto }, function (st) {
         st.equal(qs.stringify({ __proto__: null, a: 'b' }), 'a=b');
         st.end();
