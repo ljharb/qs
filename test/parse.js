@@ -1132,6 +1132,13 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('recognizes the utf8 sentinel in either hex case', function (st) {
+        st.deepEqual(qs.parse('utf8=%e2%9c%93&a=%C3%B8', { charsetSentinel: true, charset: 'iso-8859-1' }), { a: 'ø' }, 'lowercase utf-8 sentinel');
+        st.deepEqual(qs.parse('utf8=%E2%9c%93&a=%C3%B8', { charsetSentinel: true, charset: 'iso-8859-1' }), { a: 'ø' }, 'mixed-case utf-8 sentinel');
+        st.deepEqual(qs.parse('utf8=%26%2310003%3b&a=%F8', { charsetSentinel: true, charset: 'utf-8' }), { a: 'ø' }, 'lowercase iso-8859-1 sentinel');
+        st.end();
+    });
+
     t.test('passes the charset chosen by the utf8 sentinel to a custom decoder', function (st) {
         var seen = {};
         qs.parse('utf8=' + urlEncodedNumCheckmark + '&a=b', {
