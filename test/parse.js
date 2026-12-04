@@ -1020,6 +1020,11 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('treats a utf8 parameter as a normal key without charsetSentinel', function (st) {
+        st.deepEqual(qs.parse('utf8=%E2%9C%93&a=b'), { utf8: '✓', a: 'b' });
+        st.end();
+    });
+
     t.test('throws error with wrong decoder', function (st) {
         st['throws'](function () {
             qs.parse({}, { decoder: 'string' });

@@ -770,6 +770,7 @@ test('stringify()', function (t) {
 
         st.equal(qs.stringify({ 'foo(ref)': 'bar' }, { format: qs.formats.RFC1738 }), 'foo(ref)=bar');
         st.equal(qs.stringify({ 'a~*': '~*()' }, { format: qs.formats.RFC1738 }), 'a~%2A=~%2A()', 'leaves `~` unencoded and encodes `*`');
+        st.equal(qs.stringify({ a: '!\'' }, { format: qs.formats.RFC1738 }), 'a=%21%27', 'encodes `!` and `\'` as RFC3986 does');
 
         st.end();
     });
