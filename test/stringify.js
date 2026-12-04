@@ -372,6 +372,15 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('treats `commaRoundTrip: undefined` as absent', function (st) {
+        st.equal(
+            qs.stringify({ a: ['b'] }, { arrayFormat: 'comma', commaRoundTrip: undefined, encode: false }),
+            'a=b'
+        );
+
+        st.end();
+    });
+
     t.test('throws when `encodeDotInKeys` is not a boolean', function (st) {
         st['throws'](
             function () { qs.stringify({ a: [], b: 'zz' }, { encodeDotInKeys: 'foobar' }); },
