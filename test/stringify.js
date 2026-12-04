@@ -892,6 +892,10 @@ test('stringify()', function (t) {
     t.test('arrayFormat=comma: a Symbol entry is written as other formats write it', { skip: !hasSymbols() }, function (st) {
         st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma' }), 'a=Symbol%28x%29,b');
         st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma', encodeValuesOnly: true }), 'a=Symbol%28x%29,b');
+        st.equal(qs.stringify({ a: [Symbol('x'), 'b'] }, { arrayFormat: 'comma', encode: false }), 'a=Symbol(x),b', 'with encode false');
+        st.equal(qs.stringify({ a: [Symbol('x')] }, { arrayFormat: 'comma', encode: false }), 'a=Symbol(x)', 'a lone entry with encode false');
+        st.equal(qs.stringify({ a: [[Symbol('x'), 'b']] }, { arrayFormat: 'comma' }), 'a=Symbol%28x%29%2Cb', 'in a nested array');
+        st.equal(qs.stringify({ a: [[Symbol('x')]] }, { arrayFormat: 'comma', encode: false }), 'a=Symbol(x)', 'in a nested array with encode false');
 
         st.end();
     });
