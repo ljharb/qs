@@ -973,6 +973,25 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object input: cyclic values that meet in a merge', function (st) {
+        var c1 = { b: 'c' };
+        c1.self = c1;
+        var c2 = { b: 'c' };
+        c2.self = c2;
+        var result = qs.parse({ 'a[0]': 'x', a: [c1, c2] });
+        st.equal(result.a[0], 'x');
+        st.deepEqual(result.a[1].b, ['c', 'c'], 'the two values are merged');
+        st.equal(result.a[1].self, result.a[1], 'the merged copy keeps the cycle');
+
+        var same = { b: 'c' };
+        same.self = same;
+        var twice = qs.parse({ 'a[0]': 'x', a: [same, same] });
+        st.deepEqual(twice.a[1].b, ['c', 'c'], 'a cyclic value merged into itself');
+        st.equal(twice.a[1].self, twice.a[1], 'keeps its cycle');
+
+        st.end();
+    });
+
     t.test('object input: a value that shares a key with a bracket key is wrapped with it', function (st) {
         st.deepEqual(qs.parse({ 'b[c]': 'x', b: 3 }), { b: [{ c: 'x' }, 3] }, 'a primitive after a bracket key');
         st.deepEqual(qs.parse({ b: 3, 'b[c]': 'x' }), { b: [3, { c: 'x' }] }, 'a primitive before a bracket key');
