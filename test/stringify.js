@@ -110,6 +110,15 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('treats `commaRoundTrip: undefined` as absent', function (st) {
+        st.equal(
+            qs.stringify({ a: ['b'] }, { arrayFormat: 'comma', commaRoundTrip: undefined, encode: false }),
+            'a=b'
+        );
+
+        st.end();
+    });
+
     t.test('adds query prefix', function (st) {
         st.equal(qs.stringify({ a: 'b' }, { addQueryPrefix: true }), '?a=b');
         st.end();
