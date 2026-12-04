@@ -763,6 +763,18 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('passes utf-8 and RFC3986 to the encoder by default for keys and values', function (st) {
+        var seen = {};
+        qs.stringify({ a: { b: 'c' } }, {
+            encoder: function (str, defaultEncoder, charset, type, format) {
+                seen[[charset, format].join('|')] = true;
+                return defaultEncoder(str, defaultEncoder, charset, type, format);
+            }
+        });
+        st.deepEqual(seen, { 'utf-8|RFC3986': true });
+        st.end();
+    });
+
     t.test('throws error with wrong encoder', function (st) {
         st['throws'](function () {
             qs.stringify({}, { encoder: 'string' });
@@ -829,6 +841,7 @@ test('stringify()', function (t) {
 
         st.equal(qs.stringify({ 'foo(ref)': 'bar' }, { format: qs.formats.RFC1738 }), 'foo(ref)=bar');
         st.equal(qs.stringify({ 'a~*': '~*()' }, { format: qs.formats.RFC1738 }), 'a~%2A=~%2A()', 'leaves `~` unencoded and encodes `*`');
+        st.equal(qs.stringify({ a: '!\'' }, { format: qs.formats.RFC1738 }), 'a=%21%27', 'encodes `!` and `\'` as RFC3986 does');
 
         st.end();
     });
@@ -985,6 +998,12 @@ test('stringify()', function (t) {
             { a: 'b+c' },
             'the `+` survives a round-trip instead of decoding to a space'
         );
+        st.end();
+    });
+
+    t.test('encodes parentheses in iso-8859-1 mode in every format', function (st) {
+        st.equal(qs.stringify({ a: '(x) y' }, { charset: 'iso-8859-1' }), 'a=%28x%29%20y', 'RFC3986');
+        st.equal(qs.stringify({ a: '(x) y' }, { charset: 'iso-8859-1', format: qs.formats.RFC1738 }), 'a=%28x%29+y', 'RFC1738');
         st.end();
     });
 
