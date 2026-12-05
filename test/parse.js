@@ -886,6 +886,19 @@ test('parse()', function (t) {
     t.test('parses values with comma as array divider', function (st) {
         st.deepEqual(qs.parse({ foo: 'bar,tee' }, { comma: false }), { foo: 'bar,tee' });
         st.deepEqual(qs.parse({ foo: 'bar,tee' }, { comma: true }), { foo: ['bar', 'tee'] });
+        st.deepEqual(qs.parse({ 'a[]': 'y,z' }, { comma: true }), { a: [['y', 'z']] }, 'under [] keeps the comma group nested like string input');
+        st.deepEqual(qs.parse({ 'a[0]': 'y,z' }, { comma: true }), { a: [['y', 'z']] }, 'under an index keeps the comma group nested');
+        st.deepEqual(qs.parse({ 'a[b][]': 'y,z' }, { comma: true }), { a: { b: [['y', 'z']] } }, 'nested [] keeps the comma group nested');
+        st.deepEqual(qs.parse({ 'a[][]': 'y,z' }, { comma: true }), qs.parse('a[][]=y,z', { comma: true }), 'double [] matches string input');
+        st.deepEqual(qs.parse({ 'a[][]': 'y,z' }, { comma: true }), { a: [['y', 'z']] }, 'double [] keeps the comma group nested');
+        st.deepEqual(qs.parse({ 'a[][b]': 'y,z' }, { comma: true }), { a: [{ b: ['y', 'z'] }] }, 'object inside [] does not extra-wrap comma group');
+        st.deepEqual(qs.parse({ 'a[]': ['y,z', 'w'] }, { comma: true }), { a: ['y,z', 'w'] }, 'caller-built array of comma strings under [] is not split');
+        st.deepEqual(qs.parse({ 'a[]': ['y', 'z'] }, { comma: true }), { a: ['y', 'z'] }, 'caller-built array under [] merges as elements');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z', a: 'w' }, { comma: true }), { a: [['y', 'z'], 'w'] }, 'comma group under [] merges with plain key');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z' }, { comma: true, parseArrays: false }), qs.parse('a[]=y,z', { comma: true, parseArrays: false }), 'parseArrays: false matches string input');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z' }, { comma: true, parseArrays: false }), { a: { 0: [['y', 'z']] } }, 'parseArrays: false keeps the comma group nested');
+        st.deepEqual(qs.parse({ 'r[]': 'a,b' }, { comma: true, depth: 0 }), qs.parse('r[]=a,b', { comma: true, depth: 0 }), 'depth: 0 matches string input');
+        st.deepEqual(qs.parse({ 'r[]': 'a,b' }, { comma: true, depth: 0 }), { 'r[]': [['a', 'b']] }, 'depth: 0 keeps trailing [] comma group nested');
         st.end();
     });
 
@@ -893,11 +906,19 @@ test('parse()', function (t) {
         st.deepEqual(qs.parse('a=y,z', { comma: true, arrayLimit: 0 }), { a: { 0: 'y', 1: 'z' } }, 'string input converts');
         st.deepEqual(qs.parse({ a: 'y,z,w' }, { comma: true, arrayLimit: 3 }), { a: ['y', 'z', 'w'] }, 'exactly at the limit stays an array');
         st.deepEqual(qs.parse({ a: ['y', 'z', 'w'] }, { comma: true, arrayLimit: 2 }), { a: ['y', 'z', 'w'] }, 'a caller-built array is not converted');
-        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 2 }), { a: { 0: 'y', 1: 'z', 2: 'w' } }, 'under [] it converts');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 2 }), qs.parse('a[]=y,z,w', { comma: true, arrayLimit: 2 }), 'under [] matches string input past arrayLimit');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 2 }), { a: [['y', 'z', 'w']] }, 'under [] the comma group stays nested within the outer array limit');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 0 }), qs.parse('a[]=y,z,w', { comma: true, arrayLimit: 0 }), 'under [] at arrayLimit 0 matches string input');
+        st.deepEqual(qs.parse({ 'a[]': 'y,z,w' }, { comma: true, arrayLimit: 0 }), { a: { 0: ['y', 'z', 'w'] } }, 'under [] at arrayLimit 0 the outer array converts to an object');
         st['throws'](
             function () { qs.parse({ a: 'y,z' }, { comma: true, arrayLimit: 0, throwOnLimitExceeded: true }); },
             new RangeError('Array limit exceeded. Only 0 elements allowed in an array.'),
             'throws with throwOnLimitExceeded'
+        );
+        st['throws'](
+            function () { qs.parse({ 'a[]': '1,2,3,4' }, { comma: true, arrayLimit: 3, throwOnLimitExceeded: true }); },
+            new RangeError('Array limit exceeded. Only 3 elements allowed in an array.'),
+            'throws with throwOnLimitExceeded under []'
         );
         st.end();
     });
