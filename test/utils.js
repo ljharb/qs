@@ -986,6 +986,73 @@ test('encode', function (t) {
         'a low surrogate followed by a low surrogate is not combined'
     );
 
+    t.test('unreserved characters', function (st) {
+        var formatNames = [undefined, 'RFC1738', 'RFC3986', 'WHATWG'];
+        var unreserved = 'abcxyzABCXYZ0123456789-._';
+
+        forEach(formatNames, function (format) {
+            st.equal(utils.encode(unreserved, null, 'utf-8', null, format), unreserved, 'returned as-is in ' + format);
+
+            // a leading non-ASCII char sends the whole string through the char-by-char loop
+            for (var c = 0; c < 0x80; c++) {
+                var chr = String.fromCharCode(c);
+                st.equal(
+                    utils.encode(chr, null, 'utf-8', null, format),
+                    utils.encode('\u00E9' + chr, null, 'utf-8', null, format).slice('%C3%A9'.length),
+                    inspect(chr) + ' encodes the same alone and after a non-ASCII char in ' + format
+                );
+                st.equal(
+                    utils.encode('ab' + chr + 'cd', null, 'utf-8', null, format),
+                    utils.encode('\u00E9ab' + chr + 'cd', null, 'utf-8', null, format).slice('%C3%A9'.length),
+                    inspect(chr) + ' encodes the same after an unreserved prefix in ' + format
+                );
+                // past 32 chars the prefix is found with a regex instead of the char loop
+                st.equal(
+                    utils.encode(unreserved + unreserved + chr + 'cd', null, 'utf-8', null, format),
+                    utils.encode('é' + unreserved + unreserved + chr + 'cd', null, 'utf-8', null, format).slice('%C3%A9'.length),
+                    inspect(chr) + ' encodes the same after a long unreserved prefix in ' + format
+                );
+            }
+        });
+
+        var long = '';
+        for (var n = 0; n < 3000; n++) {
+            long += unreserved.charAt(n % unreserved.length);
+        }
+        st.equal(utils.encode(long), long, 'a long unreserved string spanning several chunks is returned as-is');
+        st.equal(utils.encode(long + ' \uD83D\uDE00'), long + '%20%F0%9F%98%80', 'a long unreserved prefix is kept before encoding the rest');
+
+        var pairAtBoundary = ' ';
+        for (var m = 0; m < 1022; m++) {
+            pairAtBoundary += 'a';
+        }
+        st.equal(
+            utils.encode(pairAtBoundary + '\uD83D\uDE00'),
+            '%20' + pairAtBoundary.slice(1) + '%F0%9F%98%80',
+            'a surrogate pair split across a chunk boundary still encodes when the string starts with a reserved char'
+        );
+
+        // chunks start after the copied prefix, so put the pair across the first chunk boundary past it
+        var prefixThenPair = long.slice(0, 100) + pairAtBoundary;
+        st.equal(
+            utils.encode(prefixThenPair + '😀'),
+            long.slice(0, 100) + '%20' + pairAtBoundary.slice(1) + '%F0%9F%98%80',
+            'a surrogate pair split across a chunk boundary still encodes after a copied prefix'
+        );
+
+        for (var len = 30; len <= 34; len++) {
+            st.equal(utils.encode(long.slice(0, len) + ' '), long.slice(0, len) + '%20', 'a ' + len + '-char prefix is kept before a reserved char');
+            st.equal(utils.encode(long.slice(0, len)), long.slice(0, len), 'a ' + len + '-char unreserved string is returned as-is');
+        }
+
+        st.equal(utils.encode(123), '123', 'a number is stringified');
+        st.equal(utils.encode(-1.5), '-1.5', 'a negative float is stringified');
+        st.equal(utils.encode(true), 'true', 'a boolean is stringified');
+        st.equal(utils.encode('a b'), 'a%20b', 'a space still goes through the encoder');
+
+        st.end();
+    });
+
     t.end();
 });
 
