@@ -2091,6 +2091,20 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('a formatter leaves literal text alone', function (st) {
+        // the RFC1738/WHATWG formatter rewrites %20 as +, but only for text
+        // the encoder produced; text the caller left raw keeps a literal %20
+        st.equal(qs.stringify({ 'a%20b': 'c' }, { encode: false, format: 'RFC1738' }), 'a%20b=c');
+        st.equal(qs.stringify({ a: 'x%20y' }, { encode: false, format: 'WHATWG' }), 'a=x%20y');
+        st.equal(qs.stringify({ 'a%20b': 'c' }, { encodeValuesOnly: true, format: 'RFC1738' }), 'a%20b=c');
+        st.equal(qs.stringify({ 'a%20b': 'c' }, { encode: false }), 'a%20b=c', 'RFC3986 leaves it');
+        st.equal(qs.stringify({ a: ['x%20y', 'z'] }, { arrayFormat: 'comma', encode: false, format: 'RFC1738' }), 'a=x%20y,z', 'a raw comma element');
+        st.equal(qs.stringify({ 'a%20b': [] }, { allowEmptyArrays: true, encode: false, format: 'RFC1738' }), 'a%20b[]', 'a raw empty-array key');
+        st.equal(qs.stringify({ 'a%20b': null }, { strictNullHandling: true, encode: false, format: 'RFC1738' }), 'a%20b', 'a raw strict-null key');
+        st.equal(qs.stringify({ a: 'b c' }, { format: 'RFC1738' }), 'a=b+c', 'an encoded space still becomes +');
+        st.end();
+    });
+
     var USP = typeof URLSearchParams === 'function' ? URLSearchParams : url.URLSearchParams;
 
     t.test('WHATWG serialization matches URLSearchParams', { skip: typeof USP !== 'function' }, function (st) {
