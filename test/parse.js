@@ -1240,6 +1240,35 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('returns null objects for a copied object input', { skip: !hasProto }, function (st) {
+        st.deepEqual(
+            qs.parse({ a: { b: 'c' } }, { plainObjects: true }),
+            { __proto__: null, a: { __proto__: null, b: 'c' } },
+            'a nested input object is copied to a null object'
+        );
+        st.deepEqual(
+            qs.parse({ a: [{ b: 'c' }] }, { plainObjects: true }),
+            { __proto__: null, a: [{ __proto__: null, b: 'c' }] },
+            'so is an object inside an input array'
+        );
+
+        var result = qs.parse({ a: { b: 'c' }, 'a[hasOwnProperty]': 'd' }, { plainObjects: true });
+        st.deepEqual(
+            result,
+            { __proto__: null, a: { __proto__: null, b: 'c', hasOwnProperty: 'd' } },
+            'prototype keys land on a null object'
+        );
+        st.equal(result.a.constructor, undefined, 'the copy inherits nothing');
+
+        st.equal(
+            Object.getPrototypeOf(qs.parse({ a: { b: 'c' } }).a),
+            Object.prototype,
+            'without plainObjects the copy is an ordinary object'
+        );
+
+        st.end();
+    });
+
     t.test('can parse with custom encoding', function (st) {
         st.deepEqual(qs.parse('%8c%a7=%91%e5%8d%e3%95%7b', {
             decoder: function (str) {
