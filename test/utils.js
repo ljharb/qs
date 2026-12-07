@@ -552,6 +552,83 @@ test('encode', function (t) {
         'a lone high surrogate ending a string of exactly one chunk encodes as U+FFFD'
     );
 
+    t.test('chunk boundaries after a leading reserved character', function (st) {
+        var spaced = ' ';
+        var spacedExpected = '%20';
+        for (var n = 0; n < 1022; n++) {
+            spaced += 'a';
+            spacedExpected += 'a';
+        }
+
+        st.equal(
+            utils.encode(spaced + '😀'),
+            spacedExpected + '%F0%9F%98%80',
+            'a surrogate pair split across the first chunk boundary'
+        );
+        st.equal(
+            utils.encode(spaced + spaced.slice(1) + 'a😀'),
+            spacedExpected + spacedExpected.slice(3) + 'a%F0%9F%98%80',
+            'a surrogate pair split across a later chunk boundary'
+        );
+        st.equal(
+            utils.encode(spaced + '\uD83DX'),
+            spacedExpected + '%EF%BF%BDX',
+            'a lone high surrogate at a chunk boundary'
+        );
+        st.equal(
+            utils.encode(spaced + 'a\uDC00X'),
+            spacedExpected + 'a%EF%BF%BDX',
+            'a lone low surrogate at a chunk boundary'
+        );
+
+        var a1024 = spaced.slice(1) + 'aa';
+        st.equal(
+            utils.encode(a1024 + ' \uD83D'),
+            a1024 + '%20%EF%BF%BD',
+            'a lone high surrogate ending the chunk that starts after a long unreserved run'
+        );
+
+        st.end();
+    });
+
+    t.test('every ASCII character, alone and after an unreserved prefix', function (st) {
+        var ascii = '';
+        for (var c = 0; c < 0x80; c++) {
+            ascii += String.fromCharCode(c);
+        }
+
+        var common = '%00%01%02%03%04%05%06%07%08%09%0A%0B%0C%0D%0E%0F%10%11%12%13%14%15%16%17%18%19%1A%1B%1C%1D%1E%1F%20%21%22%23%24%25%26%27';
+        var tail = '%2B%2C-.%2F0123456789%3A%3B%3C%3D%3E%3F%40ABCDEFGHIJKLMNOPQRSTUVWXYZ%5B%5C%5D%5E_%60abcdefghijklmnopqrstuvwxyz%7B%7C%7D';
+        var expectedByFormat = {
+            RFC1738: common + '()%2A' + tail + '~%7F',
+            RFC3986: common + '%28%29%2A' + tail + '~%7F'
+        };
+
+        var unreserved = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-._';
+        var prefixLengths = [0, 2, 13, 14, 15, 29, 30, 31, 32, 33, 65];
+
+        forEach([undefined, 'RFC1738', 'RFC3986'], function (format) {
+            var expectedAscii = expectedByFormat[format || 'RFC3986'];
+            st.equal(utils.encode(ascii, null, 'utf-8', null, format), expectedAscii, 'all of ASCII at once in ' + format);
+
+            var expectedChars = expectedAscii.match(/%[0-9A-F]{2}|[^%]/g);
+            st.equal(expectedChars.length, 0x80, 'one expected encoding per ASCII character in ' + format);
+
+            forEach(prefixLengths, function (prefixLength) {
+                var prefix = unreserved.slice(0, prefixLength);
+                var actual = [];
+                var wanted = [];
+                for (var code = 0; code < 0x80; code++) {
+                    actual[actual.length] = utils.encode(prefix + String.fromCharCode(code) + 'cd', null, 'utf-8', null, format);
+                    wanted[wanted.length] = prefix + expectedChars[code] + 'cd';
+                }
+                st.deepEqual(actual, wanted, 'each ASCII character after a ' + prefixLength + '-character unreserved prefix in ' + format);
+            });
+        });
+
+        st.end();
+    });
+
     t.equal(
         utils.encode('☺ ퟿  ￿', null, 'iso-8859-1'),
         '%26%239786%3B%20%26%2355295%3B%20%26%2357344%3B%20%26%2365535%3B',
