@@ -986,6 +986,68 @@ test('encode', function (t) {
         'a low surrogate followed by a low surrogate is not combined'
     );
 
+    t.test('each ASCII character, alone and after a plain prefix', function (st) {
+        var unescaped = function (ch, format) {
+            return (/[A-Za-z0-9_.-]/).test(ch)
+                || (ch === '~' && format !== 'WHATWG')
+                || (format === 'RFC1738' && (ch === '(' || ch === ')'))
+                || (format === 'WHATWG' && ch === '*');
+        };
+        forEach([undefined, 'RFC3986', 'RFC1738', 'WHATWG'], function (format) {
+            for (var c = 0; c < 0x80; c++) {
+                var ch = String.fromCharCode(c);
+                var escaped = unescaped(ch, format) ? ch : '%' + (c < 16 ? '0' : '') + c.toString(16).toUpperCase();
+                st.equal(utils.encode(ch, null, null, null, format), escaped, 'encodes ' + inspect(ch) + ' alone in ' + format);
+                st.equal(utils.encode('aZ9_.-' + ch, null, null, null, format), 'aZ9_.-' + escaped, 'encodes ' + inspect(ch) + ' after a plain prefix in ' + format);
+                st.equal(utils.encode('aZ9_.-' + ch + 'b' + ch, null, null, null, format), 'aZ9_.-' + escaped + 'b' + escaped, 'encodes ' + inspect(ch) + ' after a plain prefix, and again later, in ' + format);
+            }
+        });
+        st.end();
+    });
+
+    t.test('long strings with a plain prefix', function (st) {
+        var plain = '';
+        for (var n = 0; n < 2000; n++) {
+            plain += 'aZ9_.-'.charAt(n % 6);
+        }
+        st.equal(utils.encode(plain), plain, 'a long string that needs no escaping is returned as-is');
+        st.equal(utils.encode(plain + ' '), plain + '%20', 'a long plain string followed by a space');
+        st.equal(utils.encode(plain + longString), plain + expectedString, 'a long plain prefix followed by a long run of spaces');
+
+        var prefixed = '';
+        var prefixedExpected = '';
+        for (n = 0; n < 10; n++) {
+            prefixed += 'a';
+            prefixedExpected += 'a';
+        }
+        prefixed += ' ';
+        prefixedExpected += '%20';
+        for (n = 0; n < 1022; n++) {
+            prefixed += 'b';
+            prefixedExpected += 'b';
+        }
+        prefixed += '😀';
+        prefixedExpected += '%F0%9F%98%80';
+
+        st.equal(
+            utils.encode(prefixed),
+            prefixedExpected,
+            'encodes a surrogate pair split across the chunk boundary of the part after a plain prefix'
+        );
+        st.equal(
+            utils.encode(plain + prefixed),
+            plain + prefixedExpected,
+            'encodes a surrogate pair split across a chunk boundary after a long plain prefix'
+        );
+        st.equal(
+            utils.encode(boundary.slice(0, 500) + ' ' + boundary.slice(0, 1022) + '😀'),
+            expected.slice(0, 500) + '%20' + expected.slice(0, 1022) + '%F0%9F%98%80',
+            'encodes a surrogate pair at index 1023 of the original string, past a non-plain character'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
 
