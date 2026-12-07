@@ -36,6 +36,10 @@ test('parse()', function (t) {
         st.deepEqual(qs.parse('a[>=]=23'), { a: { '>=': '23' } });
         st.deepEqual(qs.parse('a[<=>]==23'), { a: { '<=>': '=23' } });
         st.deepEqual(qs.parse('a[==]=23'), { a: { '==': '23' } });
+        st.deepEqual(qs.parse('a%5B>=%5D=23'), { a: { '>=': '23' } });
+        st.deepEqual(qs.parse('a[b=c]=d'), { a: { 'b=c': 'd' } });
+        st.deepEqual(qs.parse('a[b]=c]=d'), { a: { b: 'c]=d' } });
+        st.deepEqual(qs.parse('a[b]=c[d]=e'), { a: { b: 'c[d]=e' } });
         st.deepEqual(qs.parse('foo', { strictNullHandling: true }), { foo: null });
         st.deepEqual(qs.parse('foo'), { foo: '' });
         st.deepEqual(qs.parse('foo='), { foo: '' });
