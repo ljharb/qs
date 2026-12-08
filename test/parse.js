@@ -1286,6 +1286,16 @@ test('parse()', function (t) {
             { a: { 0: { 0: 'v1', 1: 'v2' }, x: 'v0' } },
             'an object that held a named key before it overflowed'
         );
+        st.deepEqual(
+            qs.parse('a[x]=v0&a[25]=v1&a[30]=v2&a=v3'),
+            { a: { 25: 'v1', 30: 'v2', 31: 'v3', x: 'v0' } },
+            'a plain value goes after the highest index an object past the limit holds'
+        );
+        st.deepEqual(
+            qs.parse('a[x]=v0&a[25]=v1&a[40x]=v2&a=v3'),
+            { a: { 25: 'v1', 26: 'v3', x: 'v0', '40x': 'v2' } },
+            'a key that only starts with digits does not move the next index'
+        );
 
         st.end();
     });
@@ -2398,6 +2408,103 @@ test('mixed array and object notation', function (t) {
             { a: ['b', 'c'] },
             'plain value combined with [] stays as array under limit'
         );
+        st.end();
+    });
+
+    t.test('plain values past the limit, then array brackets', function (st) {
+        st.deepEqual(
+            qs.parse('a=x&a=y&a[]=z', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z' } },
+            'a [] value after plain duplicates that overflowed is appended, not merged into index 0'
+        );
+
+        var twentyOne = [];
+        var expected = {};
+        for (var i = 0; i < 21; i++) {
+            twentyOne[twentyOne.length] = 'a=v' + i;
+            expected[i] = 'v' + i;
+        }
+        expected[21] = 'z';
+        st.deepEqual(
+            qs.parse(twentyOne.join('&') + '&a[]=z'),
+            { a: expected },
+            'with the default arrayLimit, the 22nd value is appended at index 21'
+        );
+
+        st.deepEqual(
+            qs.parse('a=x&a=y&a[]=z&a[]=w', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z', 3: 'w' } },
+            'every later [] value is appended in order'
+        );
+        st.end();
+    });
+
+    t.test('an array past the limit merges another array the way an array does', function (st) {
+        st.deepEqual(
+            qs.parse('a[]=z&a=x&a=y', { arrayLimit: 1 }),
+            { a: { 0: 'z', 1: 'x', 2: 'y' } },
+            'plain values that overflow after a [] value are appended, not merged into index 0'
+        );
+        st.deepEqual(
+            qs.parse('a[0]=v0&a=v1&a=v2&a[]=v3', { arrayLimit: 1 }),
+            { a: { 0: 'v0', 1: 'v1', 2: 'v2', 3: 'v3' } },
+            'an indexed value, then plain values, then a [] value, all in order'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a=y&a=z&a[1]=w', { arrayLimit: 2 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z', 3: 'w' } },
+            'an explicit index that is taken is appended, as it is below the limit'
+        );
+        st.deepEqual(
+            qs.parse('a=v0&a[5]=v1&a[2]=v2&a[]=v3', { arrayLimit: 1 }),
+            { a: { 0: 'v0', 2: 'v2', 5: 'v1', 6: 'v3' } },
+            'filling a free index below the highest one does not move where the next value goes'
+        );
+        st.deepEqual(
+            qs.parse('a[0][b]=1&a[1]=y&a[]=z&a[0][c]=2', { arrayLimit: 1 }),
+            { a: { 0: { b: '1', c: '2' }, 1: 'y', 2: 'z' } },
+            'objects at the same index still merge'
+        );
+        st.deepEqual(
+            qs.parse('a=v0&a=v1&a[][x]=y', { arrayLimit: 1 }),
+            { a: { 0: 'v0', 1: 'v1', 2: { x: 'y' } } },
+            'an object is appended rather than merged into a plain value'
+        );
+        st.deepEqual(
+            qs.parse('a=,x&a[0]=y', { arrayLimit: 1, comma: true }),
+            { a: { 0: '', 1: 'x', 2: 'y' } },
+            'an empty comma value is kept'
+        );
+        st.deepEqual(
+            qs.parse('[a]=0&a[25]=v3&a[0]=v4', { arrayLimit: 20 }),
+            { a: { 0: '0', 25: 'v3', 26: 'v4' } },
+            'an array that a sparse index pushes past the limit is merged as an array'
+        );
+
+        var withNamed = ['q'];
+        withNamed.extra = 'e';
+        st.deepEqual(
+            qs.parse({ 'a[]': ['y', 'z'], a: withNamed }, { arrayLimit: 1 }),
+            { a: { 0: 'y', 1: 'z', 2: 'q', extra: 'e' } },
+            'an input array with a named property is merged as an array'
+        );
+
+        var namedThenIndexed = ['q'];
+        namedThenIndexed.extra = 'e';
+        st.deepEqual(
+            qs.parse({ 'a[]': ['y', 'z'], a: namedThenIndexed, 'a[1]': 'w' }, { arrayLimit: 1 }),
+            { a: { 0: 'y', 1: { 0: 'z', 1: 'w' }, 2: 'q', extra: 'e' } },
+            'once it holds a named key, it merges like an object'
+        );
+
+        var negativeThenIndexed = ['q'];
+        negativeThenIndexed[-1] = 'n';
+        st.deepEqual(
+            qs.parse({ 'a[]': ['y', 'z'], a: negativeThenIndexed, 'a[1]': 'w' }, { arrayLimit: 1 }),
+            { a: { '-1': 'n', 0: 'y', 1: { 0: 'z', 1: 'w' }, 2: 'q' } },
+            'a negative index is a named key'
+        );
+
         st.end();
     });
 
