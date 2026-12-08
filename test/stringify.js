@@ -855,6 +855,25 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('text that is not encoded is treated as already encoded, so RFC1738 and WHATWG write a `%20` in it as `+`', function (st) {
+        st.equal(qs.stringify({ 'a%20b': 'c' }, { encode: false, format: 'RFC1738' }), 'a+b=c', 'encode: false, RFC1738: key');
+        st.equal(qs.stringify({ a: { 'b%20c': 'd%20e' } }, { encode: false, format: 'RFC1738' }), 'a[b+c]=d+e', 'encode: false, RFC1738: nested key and value');
+        st.equal(qs.stringify({ 'a%20b': 'b c' }, { encode: false, format: 'RFC1738' }), 'a+b=b c', 'encode: false, RFC1738: a raw space is not an encoded space');
+
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encodeValuesOnly: true, format: 'RFC1738' }), 'a+b=c%2520d', 'encodeValuesOnly, RFC1738: raw key');
+
+        st.equal(
+            qs.stringify({ 'a%20b': null }, { strictNullHandling: true, encode: false, format: 'RFC1738' }),
+            'a+b',
+            'strictNullHandling, encode: false: key'
+        );
+
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encode: false }), 'a%20b=c%20d', 'encode: false, default format: left as-is');
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encode: false, format: 'RFC3986' }), 'a%20b=c%20d', 'encode: false, RFC3986: left as-is');
+
+        st.end();
+    });
+
     t.test('Backward compatibility to RFC 3986', function (st) {
         st.equal(qs.stringify({ a: 'b c' }), 'a=b%20c');
         st.equal(qs.stringify({ 'a b': SaferBuffer.from('a b') }), 'a%20b=a%20b');
