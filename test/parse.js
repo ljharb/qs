@@ -1262,6 +1262,23 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('surrogate-pair numeric entities decode wherever they appear', function (st) {
+        var options = { charset: 'iso-8859-1', interpretNumericEntities: true };
+        st.deepEqual(
+            qs.parse('foo=%26%2355357%3B%26%2356832%3B%26%2355357%3B%26%2356832%3B', options),
+            { foo: '😀😀' },
+            'two pairs in a row'
+        );
+        st.deepEqual(qs.parse('foo=%26%2355357%3B%26%2356832%3Bx', options), { foo: '😀x' }, 'a pair before text');
+        st.deepEqual(qs.parse('foo=x%26%2355357%3B%26%2356832%3B', options), { foo: 'x😀' }, 'a pair after text');
+        st.deepEqual(
+            qs.parse('foo=a%26%2355357%3B%26%2356832%3Bb%26%2355296%3B%26%2357343%3Bc', options),
+            { foo: 'a😀b𐏿c' },
+            'the lowest high surrogate and the highest low surrogate form a pair'
+        );
+        st.end();
+    });
+
     t.test('interpretNumericEntities with comma:true and iso charset does not crash', function (st) {
         st.deepEqual(
             qs.parse('b&a[]=1,' + urlEncodedNumSmiley, { comma: true, charset: 'iso-8859-1', interpretNumericEntities: true }),
