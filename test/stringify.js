@@ -1971,6 +1971,42 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('text that is not encoded is treated as already encoded, so RFC1738 and WHATWG write a `%20` in it as `+`', function (st) {
+        st.equal(qs.stringify({ 'a%20b': 'c' }, { encode: false, format: 'RFC1738' }), 'a+b=c', 'encode: false, RFC1738: key');
+        st.equal(qs.stringify({ a: 'x%20y' }, { encode: false, format: 'WHATWG' }), 'a=x+y', 'encode: false, WHATWG: value');
+        st.equal(qs.stringify({ a: { 'b%20c': 'd%20e' } }, { encode: false, format: 'RFC1738' }), 'a[b+c]=d+e', 'encode: false, RFC1738: nested key and value');
+        st.equal(qs.stringify({ 'a%20b': 'b c' }, { encode: false, format: 'RFC1738' }), 'a+b=b c', 'encode: false, RFC1738: a raw space is not an encoded space');
+
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encodeValuesOnly: true, format: 'RFC1738' }), 'a+b=c%2520d', 'encodeValuesOnly, RFC1738: raw key');
+        st.equal(qs.stringify({ 'a%20b': 'c d' }, { encodeValuesOnly: true, format: 'WHATWG' }), 'a+b=c+d', 'encodeValuesOnly, WHATWG: raw key');
+
+        st.equal(
+            qs.stringify({ a: ['x%20y', 'z'] }, { arrayFormat: 'comma', encode: false, format: 'RFC1738' }),
+            'a=x+y,z',
+            'arrayFormat comma, encode: false: element'
+        );
+        st.equal(
+            qs.stringify({ 'a%20b': ['x y', 'z'] }, { arrayFormat: 'comma', encodeValuesOnly: true, format: 'RFC1738' }),
+            'a+b=x+y,z',
+            'arrayFormat comma, encodeValuesOnly: raw key'
+        );
+        st.equal(
+            qs.stringify({ 'a%20b': [] }, { allowEmptyArrays: true, encode: false, format: 'RFC1738' }),
+            'a+b[]',
+            'allowEmptyArrays, encode: false: key'
+        );
+        st.equal(
+            qs.stringify({ 'a%20b': null }, { strictNullHandling: true, encode: false, format: 'RFC1738' }),
+            'a+b',
+            'strictNullHandling, encode: false: key'
+        );
+
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encode: false }), 'a%20b=c%20d', 'encode: false, default format: left as-is');
+        st.equal(qs.stringify({ 'a%20b': 'c%20d' }, { encode: false, format: 'RFC3986' }), 'a%20b=c%20d', 'encode: false, RFC3986: left as-is');
+
+        st.end();
+    });
+
     var USP = typeof URLSearchParams === 'function' ? URLSearchParams : url.URLSearchParams;
 
     t.test('WHATWG serialization matches URLSearchParams', { skip: typeof USP !== 'function' }, function (st) {
