@@ -1345,7 +1345,34 @@ test('parse()', function (t) {
     t.test('interprets surrogate-half numeric entities as code units, so iso-8859-1 output from older `stringify` versions still round-trips', function (st) {
         var options = { charset: 'iso-8859-1', interpretNumericEntities: true };
         st.deepEqual(qs.parse('foo=%26%2355357%3B%26%2356832%3B', options), { foo: '😀' }, 'a surrogate pair of entities decodes to U+1F600');
-        st.deepEqual(qs.parse('foo=%26%2355357%3B', options), { foo: '\uD83D' }, 'a lone high surrogate entity decodes to that code unit');
+        st.deepEqual(qs.parse('foo=%26%2355357%3B', options), { foo: '�' }, 'a lone high surrogate entity decodes to U+FFFD');
+        st.end();
+    });
+
+    t.test('a numeric entity for a lone surrogate half decodes to U+FFFD', function (st) {
+        var options = { charset: 'iso-8859-1', interpretNumericEntities: true };
+        st.deepEqual(qs.parse('x=%26%2355296%3B', options), { x: '�' }, 'the lowest high surrogate');
+        st.deepEqual(qs.parse('x=%26%2356319%3B', options), { x: '�' }, 'the highest high surrogate');
+        st.deepEqual(qs.parse('x=%26%2356320%3B', options), { x: '�' }, 'the lowest low surrogate');
+        st.deepEqual(qs.parse('x=%26%2357343%3B', options), { x: '�' }, 'the highest low surrogate');
+        st.deepEqual(qs.parse('x=a%26%2355357%3Bz', options), { x: 'a�z' }, 'a high surrogate followed by text');
+        st.deepEqual(qs.parse('x=%26%2356832%3B%26%2355357%3B', options), { x: '��' }, 'a low surrogate before a high one');
+        st.deepEqual(qs.parse('x=%26%2356320%3B%26%2356320%3B', options), { x: '��' }, 'two low surrogates');
+        st.deepEqual(qs.parse('x=%26%2356319%3B%26%2356320%3B', options), { x: '􏰀' }, 'the highest high surrogate and the lowest low one form a pair');
+        st.deepEqual(qs.parse('x=%26%2355357%3B%26%2355357%3B%26%2356832%3B', options), { x: '�😀' }, 'a high surrogate before a pair');
+        st.deepEqual(qs.parse('x=%26%2355357%3B%26%2356832%3B%26%2356832%3B', options), { x: '😀�' }, 'a low surrogate after a pair');
+        st.deepEqual(qs.parse('x=%26%2355357%3B%26%2365%3B', options), { x: '�A' }, 'a high surrogate before another entity');
+        st.deepEqual(qs.parse('x=%26%2355357%3B%26%2356832%3B%26%2365%3B', options), { x: '😀A' }, 'the entity after a pair still decodes');
+        st.deepEqual(
+            qs.parse('x=%26%2355357%3B,%26%2356832%3B', { charset: 'iso-8859-1', comma: true, interpretNumericEntities: true }),
+            { x: ['�', '�'] },
+            'halves in separate comma-separated values do not pair'
+        );
+        st.deepEqual(
+            qs.parse('utf8=%26%2310003%3B&x=%26%2355296%3B', { charsetSentinel: true, interpretNumericEntities: true }),
+            { x: '�' },
+            'also when the charset sentinel selects iso-8859-1'
+        );
         st.end();
     });
 
