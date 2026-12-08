@@ -1018,6 +1018,15 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('values past the limit keep the indices and objects they would have in an array', function (st) {
+        st.deepEqual(qs.parse('a[1]=x&a[0]=y', { arrayLimit: 0 }), { a: { 0: 'y', 1: 'x' } }, 'an explicit index 0 fills its free slot');
+        st.deepEqual(qs.parse('a[2]=x&a=y&a=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, 'plain values fill the free indices');
+        st.deepEqual(qs.parse('a[2]=x&a[]=y&a[]=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, '[] values fill the free indices');
+        st.deepEqual(qs.parse('a[5]=x&a[]=y&a[]=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 5: 'x' } }, 'a sparse index is kept');
+
+        st.end();
+    });
+
     t.test('dunder proto is ignored', function (st) {
         var payload = 'categories[__proto__]=login&categories[__proto__]&categories[length]=42';
         var result = qs.parse(payload, { allowPrototypes: true });
