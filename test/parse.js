@@ -1455,6 +1455,27 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('values past the limit keep the indices and objects they would have in an array', function (st) {
+        st.deepEqual(qs.parse('a[1]=x&a[0]=y', { arrayLimit: 0 }), { a: { 0: 'y', 1: 'x' } }, 'an explicit index 0 fills its free slot');
+        st.deepEqual(qs.parse('a[][x]=1&a[][y]=2', { arrayLimit: 0 }), { a: { 0: { x: '1', y: '2' } } }, 'objects under [] merge into one element');
+        st.deepEqual(qs.parse('a[2]=x&a=y&a=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, 'plain values fill the free indices');
+        st.deepEqual(qs.parse('a[2]=x&a[]=y&a[]=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 2: 'x' } }, '[] values fill the free indices');
+        st.deepEqual(qs.parse('a[5]=x&a[]=y&a[]=z', { arrayLimit: 1 }), { a: { 0: 'y', 1: 'z', 5: 'x' } }, 'a sparse index is kept');
+
+        st.deepEqual(
+            qs.parse('a[x]=v0&a=v1&a=v2&a[]=v3', { arrayLimit: 1 }),
+            { a: { 0: { 0: 'v1', 1: 'v3' }, 1: 'v2', x: 'v0' } },
+            'a container with a named key is an object, so a [] value merges into index 0'
+        );
+        st.deepEqual(
+            qs.parse('a[x]=v0&a[0]=v1&a[]=v2', { arrayLimit: 0 }),
+            { a: { 0: { 0: 'v1', 1: 'v2' }, x: 'v0' } },
+            'an object that held a named key before it overflowed'
+        );
+
+        st.end();
+    });
+
     t.end();
 });
 
