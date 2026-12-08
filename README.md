@@ -200,6 +200,9 @@ var detectedAsIso8859_1 = qs.parse('a=%26%239786%3B', {
 assert.deepEqual(detectedAsIso8859_1, { a: '☺' });
 ```
 
+A number that is not a character, such as a lone surrogate half or anything above U+10FFFF, decodes to U+FFFD, as it does in HTML.
+A high and low surrogate half written as two entities in a row still decode to the one character they encode.
+
 It also works when the charset has been detected in `charsetSentinel`
 mode.
 
