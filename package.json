@@ -42,7 +42,7 @@
         "common-shakeify": "~1.0.0",
         "eclint": "^2.8.1",
         "es-value-fixtures": "^1.7.1",
-        "eslint": "^8.57.1",
+        "eslint": "^10.16.0",
         "evalmd": "^0.1.0",
         "for-each": "^0.3.5",
         "glob": "=10.3.7",
@@ -54,6 +54,7 @@
         "iconv-lite": "^0.5.1",
         "in-publish": "^2.0.1",
         "jackspeak": "=2.1.1",
+        "jiti": "^0.0.0",
         "mkdirp": "^0.5.5",
         "mock-property": "^1.1.2",
         "module-deps": "^6.2.3",
@@ -76,7 +77,7 @@
         "posttest": "npx npm@\">= 10.2\" audit --production",
         "readme": "evalmd --eslint README.md",
         "postlint": "eclint check $(git ls-files | xargs find 2> /dev/null | grep -vE 'node_modules|\\.git' | grep -v dist/)",
-        "lint": "eslint --ext=js,mjs .",
+        "lint": "eslint .",
         "dist": "mkdirp dist && browserify --standalone Qs -g unassertify -g @browserify/envify -g [@browserify/uglifyify --mangle.keep_fnames --compress.keep_fnames --format.indent_level=1 --compress.arrows=false --compress.passes=4 --compress.typeofs=false] -p common-shakeify -p bundle-collapser/plugin lib/index.js > dist/qs.js"
     },
     "license": "BSD-3-Clause",
@@ -85,7 +86,9 @@
             "!dist/*",
             "bower.json",
             "component.json",
+            ".editorconfig",
             ".github/workflows",
+            "eslint.config.mjs",
             "logos",
             "tea.yaml"
         ]
