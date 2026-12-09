@@ -1,3 +1,80 @@
+## **6.17.2**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`/`utils`: `merge`: with `strictMerge`, a conflict that starts with the primitive also appends later conflicts
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`/`utils`: `merge`: `strictMerge` conflicts in either order
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: three values merged into an array after a scalar still exceed `arrayLimit` (#649)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: add `strictMerge` coverage for strings mixed with dotted objects (#123)
+
 ## **6.17.1**
 - [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
 - [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
@@ -25,6 +102,102 @@
 - [Tests] `stringify`: pin `allowEmptyArrays` output for keys that need no encoding
 - [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
 - [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+
+## **6.16.3**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`/`utils`: `merge`: with `strictMerge`, a conflict that starts with the primitive also appends later conflicts
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: copy an own `__proto__` key as data (#636)
+- [Fix] `parse`: decode percent-encoded dots case-insensitively (#635)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `parse`: allow scalar fields with a zero array limit (#627)
+- [Fix] `parse`: do not count an existing comma array toward `arrayLimit` when `duplicates` discards or replaces it
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`/`utils`: `merge`: `strictMerge` conflicts in either order
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: three values merged into an array after a scalar still exceed `arrayLimit` (#649)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: add `strictMerge` coverage for strings mixed with dotted objects (#123)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
 - [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
 - [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
 - [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
@@ -75,6 +248,126 @@
 - [Dev Deps] update `@ljharb/eslint-config`, `eslint`
 - [Dev Deps] update `eslint`, `evalmd`
 
+## **6.15.5**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`/`utils`: `merge`: with `strictMerge`, a conflict that starts with the primitive also appends later conflicts
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: copy an own `__proto__` key as data (#636)
+- [Fix] `parse`: decode percent-encoded dots case-insensitively (#635)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `parse`: allow scalar fields with a zero array limit (#627)
+- [Fix] `parse`: do not count an existing comma array toward `arrayLimit` when `duplicates` discards or replaces it
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: stop re-encoding structural separator dots when `encodeDotInKeys` is set (#564)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `utils`: `merge`: keep a `strictMerge` conflict container's index and `arrayLimit` correct
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: enforce `arrayLimit` on comma groups under `[]=` when `throwOnLimitExceeded` is set
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `stringify`: do not let `allowEmptyArrays` skip cycle detection (or drop own keys) on an empty array with own properties
+- [Fix] `stringify`: encode dots in a top-level key with a primitive value when encodeDotInKeys is set (#562)
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `parse`: bound the nesting added by repeated `strictMerge` conflicts
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`/`utils`: `merge`: `strictMerge` conflicts in either order
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: three values merged into an array after a scalar still exceed `arrayLimit` (#649)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: add `strictMerge` coverage for strings mixed with dotted objects (#123)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: remove a test that pinned `[]=` comma groups escaping `arrayLimit`
+- [Tests] `stringify`: pin current `encodeDotInKeys` separator-dot behavior
+
 ## **6.15.4**
 - [Fix] `stringify`: encode keys when `allowEmptyArrays` is set (#561)
 - [meta] use double quotes for better OS support
@@ -111,6 +404,134 @@
 ## **6.15.0**
 - [New] `parse`: add `strictMerge` option to wrap object/primitive conflicts in an array (#425, #122)
 - [Fix] `duplicates` option should not apply to bracket notation keys (#514)
+
+## **6.14.4**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: decode percent-encoded dots case-insensitively (#635)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `parse`: allow scalar fields with a zero array limit (#627)
+- [Fix] `parse`: do not count an existing comma array toward `arrayLimit` when `duplicates` discards or replaces it
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: stop re-encoding structural separator dots when `encodeDotInKeys` is set (#564)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: enforce `arrayLimit` on comma groups under `[]=` when `throwOnLimitExceeded` is set
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `stringify`: do not let `allowEmptyArrays` skip cycle detection (or drop own keys) on an empty array with own properties
+- [Fix] `stringify`: encode dots in a top-level key with a primitive value when encodeDotInKeys is set (#562)
+- [Fix] `parse`: enforce `throwOnLimitExceeded` for cumulative array growth via `combine`/`merge`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `parse`: `parameterLimit: Infinity` with `throwOnLimitExceeded: true` silently drops all parameters
+- [Fix] `duplicates` option should not apply to bracket notation keys
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `utils`: enforce `arrayLimit` consistently across `merge`'s array paths
+- [Robustness] `parse`: throw the `arrayLimit` error before splitting oversized comma values
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Perf] `utils`: make `compact` O(n) via a side-channel visited-set instead of `Array.indexOf`
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: three values merged into an array after a scalar still exceed `arrayLimit` (#649)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: remove a test that pinned `[]=` comma groups escaping `arrayLimit`
+- [Tests] `stringify`: pin current `encodeDotInKeys` separator-dot behavior
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
 
 ## **6.14.3**
 - [Fix] `stringify`: encode keys when `allowEmptyArrays` is set (#561)
@@ -151,6 +572,133 @@
 - [Dev Deps] update `es-value-fixtures`, `has-bigints`, `has-proto`, `has-symbols`
 - [Tests] increase coverage
 
+## **6.13.5**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: decode percent-encoded dots case-insensitively (#635)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: stop re-encoding structural separator dots when `encodeDotInKeys` is set (#564)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `stringify`: do not let `allowEmptyArrays` skip cycle detection (or drop own keys) on an empty array with own properties
+- [Fix] `stringify`: encode dots in a top-level key with a primitive value when encodeDotInKeys is set (#562)
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `duplicates` option should not apply to bracket notation keys
+- [Fix] `parse`: mark overflow objects for indexed notation exceeding `arrayLimit`
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: enforce `arrayLimit` on `comma`-parsed values
+- [Fix] `parse`: fix error message to reflect arrayLimit as max index; remove extraneous comments (#545)
+- [Fix] ensure arrayLength applies to `[]` notation as well
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `utils`: enforce `arrayLimit` consistently across `merge`'s array paths
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Perf] `utils`: make `compact` O(n) via a side-channel visited-set instead of `Array.indexOf`
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `stringify`: pin current `encodeDotInKeys` separator-dot behavior
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+
 ## **6.13.4**
 - [Fix] `stringify`: encode keys when `allowEmptyArrays` is set (#561)
 - [meta] use double quotes for better OS support
@@ -184,6 +732,141 @@
 ## **6.13.0**
 - [New] `parse`: add `strictDepth` option (#511)
 - [Tests] use `npm audit` instead of `aud`
+
+## **6.12.7**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: `duplicates`: keys that differ only in the hex case of an escape that `decodeDotInKeys` or `decodeBracketsInKeys` decodes are the same key
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: a `[]` key with no `=` always combines, regardless of `duplicates`
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: decode percent-encoded dots case-insensitively (#635)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: stop re-encoding structural separator dots when `encodeDotInKeys` is set (#564)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `stringify`: do not let `allowEmptyArrays` skip cycle detection (or drop own keys) on an empty array with own properties
+- [Fix] `stringify`: encode dots in a top-level key with a primitive value when encodeDotInKeys is set (#562)
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `duplicates` option should not apply to bracket notation keys
+- [Fix] `parse`: mark overflow objects for indexed notation exceeding `arrayLimit`
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: enforce `arrayLimit` on `comma`-parsed values
+- [Fix] `parse`: fix error message to reflect arrayLimit as max index; remove extraneous comments (#545)
+- [Fix] ensure arrayLength applies to `[]` notation as well
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] `stringify`: ensure a non-string `filter` does not crash
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `utils`: enforce `arrayLimit` consistently across `merge`'s array paths
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Perf] `utils`: make `compact` O(n) via a side-channel visited-set instead of `Array.indexOf`
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: `duplicates` with keys whose escapes are decoded later
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] Document explicit `allowDots` precedence for dot options (#646)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: `duplicates` with mixed plain and bracket notation
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: `duplicates` does not affect distinct indices or comma-joined values (#329)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `stringify`: pin current `encodeDotInKeys` separator-dot behavior
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
 
 ## **6.12.6**
 - [Fix] `stringify`: encode keys when `allowEmptyArrays` is set (#561)
@@ -240,6 +923,142 @@
 - [Dev Deps] pin `glob`, since v10.3.8+ requires a broken `jackspeak`
 - [Dev Deps] pin `jackspeak` since 2.1.2+ depends on npm aliases, which kill the install process in npm < 6
 
+## **6.11.5**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: treat `commaRoundTrip: undefined` as absent
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `parse`: mark overflow objects for indexed notation exceeding `arrayLimit`
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: enforce `arrayLimit` on `comma`-parsed values
+- [Fix] `parse`: fix error message to reflect arrayLimit as max index; remove extraneous comments (#545)
+- [Fix] ensure arrayLength applies to `[]` notation as well
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] : `parse`: parse encoded square brackets (#506)
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `utils`: enforce `arrayLimit` consistently across `merge`'s array paths
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Perf] `utils`: make `compact` O(n) via a side-channel visited-set instead of `Array.indexOf`
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] `stringify`: `commaRoundTrip: null` throws
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] use `mock-property`
+- [Tests] `stringify`: improve coverage
+
 ## **6.11.4**
 - [Fix] fix regressions from robustness refactor
 - [actions] update reusable workflows
@@ -267,6 +1086,143 @@
 ## **6.11.0**
 - [New] [Fix] `stringify`: revert 0e903c0; add `commaRoundTrip` option (#442)
 - [readme] fix version badge
+
+## **6.10.8**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: append `[]` values to an array that overflowed `arrayLimit` (#670)
+- [Fix] `parse`: object input: respect `plainObjects` when copying containers (#666)
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: object input: merge cyclic values that meet without recursing forever
+- [Fix] `stringify`: `arrayFormat: comma`: write a Symbol entry with `encode: false` or in a nested array
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `stringify`: `arrayFormat: comma`: serialize a Date in a nested array with `serializeDate`
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: convert a `comma`-split value past `arrayLimit` to an object, as string input does
+- [Fix] `parse`: keep an index past `arrayLimit` as the key when a plain value comes first
+- [Fix] `parse`: `comma`: flatten an oversized comma group appended to an existing value
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `parse`: count sparse elements after a scalar (#649)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `utils`: `merge`: count the elements of a sparse array against `arrayLimit`, not its holes
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `parse`: do not mutate an object input
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: do not throw on elements with no callable `toString`
+- [Fix] `utils`: `merge`: seed an overflow container's index from its own keys, not just the source
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `parse`: flatten a collection appended to an overflowed array (#571)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `parse`: mark overflow objects for indexed notation exceeding `arrayLimit`
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: enforce `arrayLimit` on `comma`-parsed values
+- [Fix] `parse`: fix error message to reflect arrayLimit as max index; remove extraneous comments (#545)
+- [Fix] ensure arrayLength applies to `[]` notation as well
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] : `parse`: parse encoded square brackets (#506)
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: encode comma values more consistently (#463)
+- [Robustness] `utils`: `merge`: apply `arrayLimit` to the two-element array built for colliding values
+- [Robustness] `utils`: enforce `arrayLimit` consistently across `merge`'s array paths
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `stringify`: skip the cycle lookup for a primitive value when there is no `filter` function (#650)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `stringify`: track cycles in one side channel instead of one per key
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Perf] `utils`: make `compact` O(n) via a side-channel visited-set instead of `Array.indexOf`
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `utils`: `encode`: a cyclic array joins its cycle as empty
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object-input `comma` values and `arrayLimit`
+- [Tests] `parse`: a plain value and an index past `arrayLimit`
+- [Tests] `parse`: `comma` groups that already flatten past `arrayLimit`
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover `comma` with a zero or negative `arrayLimit`, and combining a full comma array
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] use `mock-property`
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
 
 ## **6.10.7**
 - [Fix] fix regressions from robustness refactor
@@ -315,6 +1271,113 @@
 - [Tests] fix tests on node v0.6
 - [Tests] use `ljharb/actions/node/install` instead of `ljharb/actions/node/run`
 - [Tests] Revert "[meta] ignore eclint transitive audit warning"
+
+## **6.9.10**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] : `parse`: parse encoded square brackets (#506)
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: encode comma values more consistently (#463)
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
 
 ## **6.9.9**
 - [Fix] fix regressions from robustness refactor
@@ -388,6 +1451,117 @@
 - [Tests] up to `node` `v12.10`, `v11.15`, `v10.16`, `v8.16`
 - [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
 
+## **6.8.6**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `parse`: guard bracket-wrapped prototype keys at depth 0 (#638)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] : `parse`: parse encoded square brackets (#506)
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: encode comma values more consistently (#463)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] `stringify`: fix arrayFormat comma with empty array/objects (#350)
+- [Fix] `stringify`: when `arrayFormat` is `comma`, respect `serializeDate`
+- [Robustness] `stringify`: avoid relying on a global `undefined` (#427)
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `format`: remove `util.assign` call
+- [Refactor] move `maybeMap` to `utils`
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `parse`: pin depth-0 bracket stripping and prototype keys kept by `allowPrototypes`/`plainObjects` (#638)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] use `mock-property`
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] `stringify`: add tests for #378
+
 ## **6.8.5**
 - [Fix] fix regressions from robustness refactor
 - [meta] add `npmignore` to autogenerate an npmignore file
@@ -443,6 +1617,118 @@
 - [meta] add github sponsorship
 - [meta] add FUNDING.yml
 - [meta] Clean up license text so it’s properly detected as BSD-3-Clause
+
+## **6.7.6**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: split on the first `=` when encoded brackets come after it
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `stringify`: `arrayFormat: comma`: do not treat an array of only an empty string as `null`
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `stringify`: `arrayFormat: comma`: encode each item, and keep the separator a literal comma (#338)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `parse`: preserve comma arrays when interpreting numeric entities (#630)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `stringify`: `arrayFormat: 'comma'`: pass the full encoder arguments with `encodeValuesOnly`
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] `parse`: only treat `[]` as array syntax when it ends the key
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined entries in `arrayFormat: 'comma'` + `encodeValuesOnly` instead of crashing in `encoder`
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `stringify`: avoid a crash when a `filter` key is `null`
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] : `parse`: parse encoded square brackets (#506)
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: encode comma values more consistently (#463)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] `stringify`: fix arrayFormat comma with empty array/objects (#350)
+- [Fix] `stringify`: when `arrayFormat` is `comma`, respect `serializeDate`
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Robustness] `stringify`: avoid relying on a global `undefined` (#427)
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `format`: remove `util.assign` call
+- [Refactor] `stringify`: reduce branching
+- [Refactor] move `maybeMap` to `utils`
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `arrayFormat: comma` writes a Symbol entry
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `stringify`: `arrayFormat: comma`: single-entry arrays
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] `stringify`: add tests for #378
 
 ## **6.7.5**
 - [Fix] fix regressions from robustness refactor
@@ -507,6 +1793,109 @@
 - [Tests] fix Buffer tests to work in node < 4.5 and node < 5.10
 - [Tests] temporarily allow coverage to fail
 
+## **6.6.4**
+- [Fix] `parse`: `interpretNumericEntities`: decode a lone surrogate-half entity to U+FFFD
+- [Fix] `parse`: `charsetSentinel`: recognize the `utf8` sentinel in lowercase hex
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: do not reuse a stale value after a decoder returns null for a key (#657)
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: write one numeric entity per code point in iso-8859-1 mode (#645)
+- [Fix] `parse`: `interpretNumericEntities`: decode numbers above U+10FFFF as U+FFFD (#642)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: `interpretNumericEntities`: decode code points above U+FFFF as surrogate pairs (#640)
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] `utils`: encode `+` as `%2B` in iso-8859-1 mode so values round-trip (#565)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: use configured `delimiter` after `charsetSentinel` (#555)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: avoid a crash with interpretNumericEntities: true, comma: true, and iso charset
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] `parse`: throw a TypeError instead of an Error for bad charset (#349)
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] `parse`: use `utils.combine` more
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `format`: remove `util.assign` call
+- [Refactor] `stringify`: reduce branching
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `parse`: surrogate-pair numeric entities decode wherever they appear
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `parse`: values past `arrayLimit` keep the indices and objects they would have in an array
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `utils`: `encode`: BMP characters outside latin1 and the surrogate range each become one numeric entity in iso-8859-1 (#645)
+- [Tests] `parse`: surrogate-half numeric entities decode as code units, so iso-8859-1 `stringify` output round-trips (#642)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover `interpretNumericEntities` across value shapes, keys, and the charset sentinel (#630)
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] clean up stringify tests slightly
+- [Tests] `stringify`: add tests for #378
+- [Tests] `parse`: add passing `arrayFormat` tests
+- [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
+- [Tests] add tests for `depth=0` and `depth=false` behavior, both current and intuitive/intended (#326)
+
 ## **6.6.3**
 - [Fix] fix regressions from robustness refactor
 - [meta] add `npmignore` to autogenerate an npmignore file
@@ -560,6 +1949,102 @@
 - [Refactor] `utils`: `compactQueue`: make it explicitly side-effecting
 - [Dev Deps] update `browserify`, `eslint`, `@ljharb/eslint-config`, `iconv-lite`, `safe-publish-latest`, `tape`
 - [Tests] up to `node` `v10.10`, `v9.11`, `v8.12`, `v6.14`, `v4.9`; pin included builds to LTS
+
+## **6.5.6**
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Robustness] `stringify`: cache `Object.prototype.hasOwnProperty`
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `format`: remove `util.assign` call
+- [Refactor] `stringify`: reduce branching
+- [Refactor] `formats`: tiny bit of cleanup.
+- [Refactor] `utils`: `isBuffer`: small tweak; add tests
+- [Refactor] : `stringify`/`utils`: cache `Array.isArray`
+- [Refactor] `parse`/`stringify`: make a function to normalize the options
+- [Refactor] `utils`: `compactQueue`: make it explicitly side-effecting.
+- [Refactor] `parse`: one less `concat` call
+- [Refactor] add missing defaults
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] clean up stringify tests slightly
+- [Tests] `stringify`: add tests for #378
+- [Tests] `parse`: add passing `arrayFormat` tests
+- [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
+- [Tests] add tests for `depth=0` and `depth=false` behavior, both current and intuitive/intended (#326)
+- [Tests] fix Buffer tests to work in node < 4.5 and node < 5.10
 
 ## **6.5.5**
 - [Fix] fix regressions from robustness refactor
@@ -623,6 +2108,109 @@
 - [Tests] up to `node` `v8.1`, `v7.10`, `v6.11`; npm v4.6 breaks on node < v1; npm v5+ breaks on node < v4
 - [Tests] add `editorconfig-tools`
 
+## **6.4.4**
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Fix] correctly parse nested arrays (#242)
+- [Fix] do not mutate `options` argument.
+- [Robustness] `stringify`: cache `Object.prototype.hasOwnProperty`
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `stringify`: reduce branching
+- [Refactor] `formats`: tiny bit of cleanup.
+- [Refactor] `utils`: `isBuffer`: small tweak; add tests
+- [Refactor] : `stringify`/`utils`: cache `Array.isArray`
+- [Refactor] `utils`: reduce observable [[Get]]s
+- [Refactor] `parse`/`stringify`: make a function to normalize the options
+- [Refactor] `parse`: one less `concat` call
+- [Refactor] add missing defaults
+- [Refactor] `parse`: only need to reassign the var once
+- [Refactor] name utils functions.
+- [Refactor] `parse`: cache index to reuse in else statement (#182)
+- [meta] only apps should have lockfiles
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] clean up stringify tests slightly
+- [Tests] `stringify`: add tests for #378
+- [Tests] `parse`: add passing `arrayFormat` tests
+- [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
+- [Tests] add tests for `depth=0` and `depth=false` behavior, both current and intuitive/intended (#326)
+- [Tests] fix Buffer tests to work in node < 4.5 and node < 5.10
+- [Tests] always use `String(x)` over `x.toString()`
+
 ## **6.4.3**
 - [Fix] fix regressions from robustness refactor
 - [meta] add `npmignore` to autogenerate an npmignore file
@@ -664,6 +2252,107 @@
 - [Dev Deps] update `eslint`
 - [Tests] up to `node` `v7.7`, `v6.10`,` v4.8`; disable osx builds since they block linux builds
 - [eslint] reduce warnings
+
+## **6.3.6**
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: apply `formatter` to encoded key under `strictNullHandling` (#554)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] `stringify`: do not encode parens for RFC1738
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Fix] correctly parse nested arrays (#242)
+- [Fix] do not mutate `options` argument.
+- [Robustness] `stringify`: cache `Object.prototype.hasOwnProperty`
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `stringify`: reduce branching
+- [Refactor] `formats`: tiny bit of cleanup.
+- [Refactor] `utils`: `isBuffer`: small tweak; add tests
+- [Refactor] : `stringify`/`utils`: cache `Array.isArray`
+- [Refactor] `utils`: reduce observable [[Get]]s
+- [Refactor] `parse`/`stringify`: make a function to normalize the options
+- [Refactor] `parse`: one less `concat` call
+- [Refactor] add missing defaults
+- [Refactor] `parse`: only need to reassign the var once
+- [Refactor] name utils functions.
+- [Refactor] `parse`: cache index to reuse in else statement (#182)
+- [meta] only apps should have lockfiles
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `stringify`: RFC1738 and WHATWG write a `%20` in unencoded text as `+`
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] pin the boundary and default cases that #647 proposed
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] `stringify`: add tests for #378
+- [Tests] `parse`: add passing `arrayFormat` tests
+- [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
+- [Tests] add tests for `depth=0` and `depth=false` behavior, both current and intuitive/intended (#326)
+- [Tests] fix Buffer tests to work in node < 4.5 and node < 5.10
+- [Tests] always use `String(x)` over `x.toString()`
 
 ## **6.3.5**
 - [Fix] fix regressions from robustness refactor
@@ -728,6 +2417,108 @@
 - [Tests] flesh out arrayLimit/arrayFormat tests (#107)
 - [Tests] skip Object.create tests when null objects are not available
 - [Tests] Turn on eslint for test files (#175)
+
+## **6.2.7**
+- [Fix] `stringify`: skip `null` and `undefined` `filter` array entries below the top level, too
+- [Fix] `parse`: object input: keep a Date, RegExp, or other built-in object as a value when it shares a key with a bracket key
+- [Fix] `parse`: preserve a falsy value colliding with an object (#651)
+- [Fix] `utils`: `encode`: only return empty strings and arrays as-is
+- [Fix] `parse`: respect `plainObjects` for `[]` with `parseArrays: false` (#639)
+- [Fix] `stringify`: do not sort the caller's `filter` array in place (#637)
+- [Fix] `utils`: `encode`: encode lone surrogates as U+FFFD instead of consuming the next code unit (#624)
+- [Fix] parse: only convert top-level dots to brackets when allowDots is on (#621)
+- [Fix] `stringify`: ignore inherited array format names (#622)
+- [Fix] stringify: serialize Date values when a filter is provided (#595)
+- [Fix] `utils`: `isBuffer`: do not invoke a non-callable `constructor.isBuffer`
+- [Fix] `utils`: respect encoding of surrogate pairs across chunks (#559)
+- [Fix] `stringify`: skip null/undefined filter-array entries instead of crashing in `encoder` (#551)
+- [Fix] `parse`: handle nested bracket groups and add regression tests (#530)
+- [Fix] `arrayLimit` means max count, not max index, in `combine`/`merge`/`parseArrayValue`
+- [Fix] `parse`: when a custom decoder returns `null` for a key, ignore that key
+- [Fix] `utils.merge`: functions should not be stringified into keys
+- [Fix] `parse`: Fix parsing when the global Object prototype is frozen (#473)
+- [Fix] ensure node 0.12 can stringify Symbols
+- [Fix] correctly parse nested arrays (#242)
+- [Fix] `stringify`: fix a crash with `strictNullHandling` and a custom `filter`/`serializeDate` (#279)
+- [Fix] do not mutate `options` argument.
+- [Perf] `utils`: `encode`: copy the leading run of unreserved characters as-is (#662)
+- [Perf] `parse`, `utils`: `combine`: skip `concat` when there is nothing to spread (#189)
+- [Perf] `utils`: walk the elements of sparse arrays, not their holes (#653)
+- [Perf] `parse`: avoid quadratic copying when combining duplicate keys (#652)
+- [Perf] `parse`: store keys without structure directly, skipping `parseKeys` and `merge` (#552)
+- [Perf] `utils.encode`: skip the array and `join` for strings under the chunk limit
+- [Perf] `utils`: `merge`: build indexed arrays in linear time
+- [Perf] `decode`: skip decoders when there is no percent sign (#583)
+- [Performance] `utils`: Optimize performance under large data volumes, reduce memory usage, and speed up processing (#502)
+- [Refactor] `parse`: move `topLevelDotsToBrackets` above `parseValues`
+- [Refactor] `parse`: extract wrapping-bracket stripping helper (#638)
+- [Refactor] `parse`: extract key segment splitting helper
+- [Refactor] use `__proto__` syntax instead of `Object.create` for null objects
+- [Refactor] misc cleanup
+- [Refactor] `utils`: use `+=` (#502)
+- [Refactor] `parse`/`stringify`: move allowDots config logic to its own variable (#488)
+- [Refactor] `stringify`: move option-handling code into `normalizeStringifyOptions`
+- [Refactor] `stringify`: reduce branching
+- [Refactor] `utils`: `isBuffer`: small tweak; add tests
+- [Refactor] `parse`/`stringify`: make a function to normalize the options
+- [Refactor] `stringify`: Avoid arr = arr.concat(...), push to the existing instance (#269)
+- [Refactor] `parse`: one less `concat` call
+- [Refactor] add missing defaults
+- [Refactor] `parse`: only need to reassign the var once
+- [Refactor] name utils functions.
+- [Refactor] `parse`: cache index to reuse in else statement (#182)
+- [Refactor] `stringify`: throw faster with an invalid encoder
+- [Refactor] only constructors should be capitalized.
+- [Refactor] capitalized var names are for constructors only.
+- [Refactor] avoid using a sparse array.
+- [meta] only apps should have lockfiles
+- [meta] use `npm audit` instead of `aud`
+- [Dev Deps] update `eslint`
+- [Dev Deps] update `@ljharb/eslint-config`, `eslint`, `evalmd`, `npmignore`, `tape`
+- [Tests] `utils`: `encode`: pin unreserved-character output across formats (#662)
+- [Tests] `utils`: `encode`: every ASCII character in each format, and chunk boundaries after a reserved character
+- [Tests] `parse`: a bracket group that opens before the first `=` ends the key at its `]=`
+- [Tests] pin the intended behaviors that #647 asked about
+- [Tests] `parse`: object input: a value merged into a cyclic value
+- [Tests] `stringify`: `filter` array entries select nested keys and indices
+- [Tests] `parse`: object input wraps a primitive that shares a key with a bracket key
+- [Tests] `parse`/`stringify`: ignore a `strictNullHandling` or `skipNulls` that is not a boolean
+- [Tests] `parse`: `+` decodes to a space in keys and values
+- [Tests] `parse`: a decoder that returns null for a key without a value drops the parameter (#657)
+- [Tests] `utils`/`parse`: `combine` with primitives, empty arrays, and unspreadable arrays (#189)
+- [Tests] `parse`: object input whose arrays have non-index properties or `undefined` elements (#653)
+- [Tests] `parse`: holes in a decoder's sparse arrays survive combining duplicates (#652)
+- [Tests] `parse`: with `strictMerge: false`, an empty or `null` value does not add a key (#651)
+- [Tests] `parse`: pin top-level `__proto__` keys, `undefined` decoder results, and depth-0 object input
+- [Tests] `stringify`/`parse`: brackets already in keys stay structural by default (#547)
+- [Tests] `stringify`: a cycle that a filter cuts off does not throw
+- [Tests] `parse`: literal `[]` inside a bracket group with object input (#494)
+- [Tests] `stringify`: pin `sort` order for nested keys selected by an array `filter`
+- [Tests] `parse`: cover more input that builds no array at a zero or negative `arrayLimit`
+- [Tests] `parse`: pin the behavior of a zero or negative `arrayLimit`
+- [Tests] `utils`/`stringify`: pin `~`, `*`, and parens encoding in RFC3986 and RFC1738
+- [Tests] `utils`: `decode`: add missing cases (#583)
+- [Tests] `parse`: characterize the `]=` split when an `=` precedes any bracket group (#620)
+- [Tests] `parse`: `allowDots`: cover stray close brackets before a dot
+- [Tests] `parse`: characterize current lenient handling of unbalanced bracket keys (#558)
+- [Tests] add regression tests for keys containing percent-encoded bracket text
+- [Tests] increase coverage
+- [Tests] increase coverage
+- [Tests] `utils.merge`: add some coverage
+- [Tests] fix a test case
+- [Tests] increase coverage
+- [Tests] `parse`: remove useless tests; add coverage
+- [Tests] `stringify`: increase coverage
+- [Tests] `stringify`: improve coverage
+- [Tests] add passing test cases with empty keys
+- [Tests] `stringify`: add tests for #378
+- [Tests] `parse`: add passing `arrayFormat` tests
+- [Tests] `Buffer.from` in node v5.0-v5.9 and v4.0-v4.4 requires a TypedArray
+- [Tests] add tests for `depth=0` and `depth=false` behavior, both current and intuitive/intended (#326)
+- [Tests] fix Buffer tests to work in node < 4.5 and node < 5.10
+- [Tests] always use `String(x)` over `x.toString()`
+- [Tests] flesh out arrayLimit/arrayFormat tests.
+- [Tests] skip Object.create tests when null objects are not available.
 
 ## **6.2.6**
 - [Fix] fix regression from robustness refactor
