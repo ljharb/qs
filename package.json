@@ -30,12 +30,12 @@
         "node": ">=0.6"
     },
     "devDependencies": {
-        "@ljharb/eslint-config": "^20.2.3",
+        "@ljharb/eslint-config": "^22.2.5",
         "browserify": "^16.5.2",
         "covert": "^1.1.1",
         "eclint": "^2.8.1",
         "es-value-fixtures": "^1.4.2",
-        "eslint": "^8.57.1",
+        "eslint": "^10.16.0",
         "evalmd": "^0.1.0",
         "for-each": "^0.3.3",
         "has-bigints": "^1.0.2",
@@ -45,6 +45,7 @@
         "has-symbols": "^1.0.2",
         "iconv-lite": "^0.5.1",
         "in-publish": "^2.0.1",
+        "jiti": "^0.0.0",
         "mkdirp": "^0.5.4",
         "mock-property": "^1.0.0",
         "npmignore": "^0.3.6",
@@ -73,7 +74,9 @@
             "!dist/*",
             "bower.json",
             "component.json",
-            ".github/workflows"
+            ".editorconfig",
+            ".github/workflows",
+            "eslint.config.mjs"
         ]
     }
 }

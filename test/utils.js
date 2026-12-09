@@ -358,7 +358,7 @@ test('encode', function (t) {
     twoPairs += '😀';
 
     t.equal(
-        (utils.encode(twoPairs).match(/%F0%9F%98%80/g) || []).length,
+        utils.encode(twoPairs).split('%F0%9F%98%80').length - 1,
         2,
         'encodes two surrogate pairs each split across a chunk boundary'
     );

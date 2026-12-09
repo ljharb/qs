@@ -6,7 +6,6 @@ var hasPropertyDescriptors = require('has-property-descriptors')();
 var iconv = require('iconv-lite');
 var mockProperty = require('mock-property');
 var hasOverrideMistake = require('has-override-mistake')();
-var isStrictMode = (function () { return !this; }()); // eslint-disable-line no-invalid-this
 var SaferBuffer = require('safer-buffer').Buffer;
 var v = require('es-value-fixtures');
 var inspect = require('object-inspect');
@@ -502,6 +501,9 @@ test('parse()', function (t) {
         st.deepEqual(qs.parse('a[19]=x&a[19][b]=y&a[0]=z'), { a: ['z', 'x', { b: 'y' }] }, 'counting a sparse array longer than arrayLimit');
         st.equal(holeReads, 0, 'no hole was read');
 
+        st.equal([][5], void undefined, 'a hole reads through to the mocked getter');
+        st.equal(holeReads, 1, 'the mocked getter counts hole reads');
+
         st.end();
     });
 
@@ -924,16 +926,14 @@ test('parse()', function (t) {
         st.end();
     });
 
-    t.test('does not crash when the global Object prototype is frozen', { skip: !hasPropertyDescriptors || !hasOverrideMistake || !isStrictMode }, function (st) {
+    t.test('does not crash when the global Object prototype is frozen', { skip: !hasPropertyDescriptors || !hasOverrideMistake }, function (st) {
         // We can't actually freeze the global Object prototype as that will interfere with other tests, and once an object is frozen, it
         // can't be unfrozen. Instead, we add a new non-writable property to simulate this.
         st.teardown(mockProperty(Object.prototype, 'frozenProp', { value: 'foo', nonWritable: true, nonEnumerable: true }));
 
         st['throws'](
-            function () {
-                var obj = {};
-                obj.frozenProp = 'bar';
-            },
+            // a Function body keeps its own strict directive even when a coverage tool rewrites this file
+            Function('"use strict"; var obj = {}; obj.frozenProp = "bar";'), // eslint-disable-line no-new-func
             // node < 6 has a different error message
             /^TypeError: Cannot assign to read only property 'frozenProp' of (?:object '#<Object>'|#<Object>)/,
             'regular assignment of an inherited non-writable property throws'
