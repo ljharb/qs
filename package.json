@@ -23,13 +23,14 @@
         "node": ">=0.6"
     },
     "devDependencies": {
-        "@ljharb/eslint-config": "^20.2.3",
+        "@ljharb/eslint-config": "^22.2.5",
         "browserify": "^16.5.2",
         "eclint": "^2.8.1",
-        "eslint": "^8.57.1",
+        "eslint": "^10.16.0",
         "evalmd": "^0.1.0",
         "iconv-lite": "^0.4.24",
         "in-publish": "^2.0.1",
+        "jiti": "^0.0.0",
         "mkdirp": "^0.5.1",
         "npmignore": "^0.3.6",
         "nyc": "^10.3.2",
@@ -47,7 +48,7 @@
         "posttest": "npx npm@\">= 10.2\" audit --production",
         "readme": "evalmd --eslint README.md",
         "postlint": "eclint check $(git ls-files | xargs find 2> /dev/null | grep -vE 'node_modules|\\.git')",
-        "lint": "eslint --ext=js,mjs .",
+        "lint": "eslint .",
         "dist": "mkdirp dist && browserify --standalone Qs lib/index.js > dist/qs.js"
     },
     "license": "BSD-3-Clause",
@@ -56,7 +57,9 @@
             "!dist/*",
             "bower.json",
             "component.json",
-            ".github/workflows"
+            ".editorconfig",
+            ".github/workflows",
+            "eslint.config.mjs"
         ]
     }
 }

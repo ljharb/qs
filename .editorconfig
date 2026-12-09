@@ -43,3 +43,6 @@ insert_final_newline = off
 
 [.nycrc]
 indent_style = off
+
+[*.mjs]
+indent_style = tab
