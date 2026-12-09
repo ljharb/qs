@@ -55,8 +55,8 @@ export default [
         },
     },
 
-    {
-        extends: latest,
+    ...latest.map((x) => ({
         files: ['README.md/**'],
-    },
+        ...x,
+    })),
 ];
