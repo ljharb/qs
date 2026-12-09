@@ -42,3 +42,6 @@ max_line_length = off
 
 [.nycrc]
 indent_style = tab
+
+[*.mjs]
+indent_style = tab
