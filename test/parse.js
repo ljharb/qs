@@ -3673,6 +3673,60 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('plain and [] values for the same key keep input order', function (st) {
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z'),
+            { a: ['x', 'y', 'z'] },
+            'a plain value between [] values stays in place'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a[]=y&a=z'),
+            { a: ['x', 'y', 'z'] },
+            'a [] value between plain values stays in place'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a[]=z&a=y'),
+            { a: ['x', 'z', 'y'] },
+            'a trailing plain value stays last'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z&a[]=w'),
+            { a: ['x', 'y', 'z', 'w'] },
+            'several [] values after a plain value stay in order'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z' } },
+            'past the limit the order is kept in the overflow object'
+        );
+        st.deepEqual(
+            qs.parse('a[b]=x&a[b][]=y&a[b]=z'),
+            { a: { b: ['x', 'y', 'z'] } },
+            'the same for a nested key'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z', { duplicates: 'first' }),
+            { a: ['x', 'z', 'y'] },
+            'duplicates first keeps the old order: folding only runs under combine'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y', { depth: 0 }),
+            { 'a[]': 'x', a: 'y' },
+            'with depth 0 the two spellings stay separate literal keys'
+        );
+        st.deepEqual(
+            qs.parse('a[]&a=x', { allowEmptyArrays: true }),
+            { a: ['x'] },
+            'with allowEmptyArrays a bare [] is an empty array, not an element'
+        );
+        st.deepEqual(
+            qs.parse('a[0]=x&a[0][]=y'),
+            { a: ['x', ['y']] },
+            'an index plus [] nests the value instead of folding'
+        );
+        st.end();
+    });
+
     t.test('an array past the limit merges another array the way an array does', function (st) {
         st.deepEqual(
             qs.parse('a[]=z&a=x&a=y', { arrayLimit: 1 }),
