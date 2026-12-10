@@ -1035,6 +1035,25 @@ test('parse()', function (t) {
         st.notEqual(result.a, cyclic, 'a cyclic input object is copied');
         st.equal(result.a.self, result.a, 'the copy keeps the cycle');
 
+        var User = function User() { this.name = 'alice'; };
+        var user = new User();
+        st.deepEqual(
+            qs.parse({ a: user, 'a[role]': 'admin' }),
+            { a: { name: 'alice', role: 'admin' } },
+            'a class instance is a plain container, so merges into a copy of it'
+        );
+        st.deepEqual(Object.keys(user), ['name'], 'the input instance gains no property');
+
+        var withProto = Object.create({ inherited: true });
+        withProto.own = 'x';
+        qs.parse({ a: withProto, 'a[added]': 'y' });
+        st.deepEqual(Object.keys(withProto), ['own'], 'an Object.create() value is not mutated either');
+
+        var instanceSparse = new User();
+        instanceSparse.tags = [1, undefined, 2];
+        qs.parse({ a: instanceSparse });
+        st.equal(instanceSparse.tags.length, 3, 'a sparse array inside an instance is not compacted');
+
         st.end();
     });
 
