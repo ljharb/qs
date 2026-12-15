@@ -1714,6 +1714,38 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('an own `__proto__` on an input array merged into an array stays a data property', { skip: !ownProtoIsReadable }, function (st) {
+        var arrWithOwnProto = function () {
+            var arr = ['z'];
+            Object.defineProperty(arr, '__proto__', {
+                configurable: true,
+                enumerable: true,
+                value: { isAdmin: true },
+                writable: true
+            });
+            return arr;
+        };
+
+        var sparse = qs.parse({ 'a[0]': 'x', a: arrWithOwnProto() }, { allowSparse: true });
+
+        st.deepEqual(
+            Object.getOwnPropertyDescriptor(sparse.a, '__proto__'),
+            { configurable: true, enumerable: true, value: { isAdmin: true }, writable: true },
+            'it is stored as a data property'
+        );
+        st.equal(Object.getPrototypeOf(sparse.a), Array.prototype, 'the [[Prototype]] is unchanged');
+        st.equal(sparse.a.isAdmin, undefined, 'nothing is inherited from it');
+
+        // `compact` replaces only the first slot an array is reached from, so a second one keeps the merged array
+        var shared = ['z'];
+        var twice = qs.parse({ 'p[q]': shared, 'r[q]': shared, p: { q: arrWithOwnProto() } });
+
+        st.equal(Object.getPrototypeOf(twice.r.q), Array.prototype, 'the [[Prototype]] is unchanged with the default options');
+        st.equal(twice.r.q.isAdmin, undefined, 'nothing is inherited from it with the default options');
+
+        st.end();
+    });
+
     t.test('can return null objects', { skip: !hasProto }, function (st) {
         var expected = {
             __proto__: null,
