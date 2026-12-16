@@ -1117,6 +1117,31 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('object input: leaves the arrays inside a non-plain object alone', function (st) {
+        var Holder = function Holder(list) {
+            this.list = list;
+        };
+        var sparse = function () {
+            var arr = ['x'];
+            arr[3] = 'y';
+            return arr;
+        };
+
+        var list = sparse();
+        var holder = new Holder(list);
+        st.equal(qs.parse({ a: holder }).a, holder, 'the non-plain object is kept by identity');
+        st.equal(holder.list, list, 'its array is not replaced');
+        st.deepEqual(Object.keys(list), ['0', '3'], 'and is not compacted');
+
+        var frozen = Object.freeze(new Holder(sparse()));
+        st.equal(qs.parse({ a: frozen }).a, frozen, 'a frozen non-plain object holding a sparse array is kept as is');
+
+        var frozenList = Object.freeze(sparse());
+        st.equal(qs.parse({ a: new Holder(frozenList) }).a.list, frozenList, 'so is a frozen sparse array inside a non-plain object');
+
+        st.end();
+    });
+
     t.test('does not blow up when Buffer global is missing', function (st) {
         var restore = mockProperty(global, 'Buffer', { 'delete': true });
 
