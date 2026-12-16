@@ -877,6 +877,51 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('parses an object whose array is reached from more than one place', function (st) {
+        var shared = ['x'];
+        shared[3] = 'y';
+        var result = qs.parse({ a: shared, b: shared });
+        st.deepEqual(result.a, ['x', 'y'], 'the key the copy was reached from first is compacted');
+        st.deepEqual(result.b, ['x', 'y'], 'so is the other key');
+        st.equal(result.a, result.b, 'both keys still hold one copy');
+
+        var twice = ['x'];
+        twice[3] = 'y';
+        st.deepEqual(qs.parse({ a: [twice, twice] }).a, [['x', 'y'], ['x', 'y']], 'twice inside one array');
+
+        var cyclic = ['x'];
+        cyclic[3] = cyclic;
+        var self = qs.parse({ a: cyclic }).a;
+        st.deepEqual(Object.keys(self), ['0', '1'], 'a cyclic array is compacted');
+        st.equal(self[1], self, 'and keeps its cycle');
+
+        st.end();
+    });
+
+    t.test('does not put an array the caller supplied into the output when it is used more than once', function (st) {
+        var emptyValue = ['e'];
+        var fromEmptyValue = qs.parse('a&b', { strictEmptyHandling: true, emptyValue: emptyValue });
+        st.deepEqual(fromEmptyValue, { a: ['e'], b: ['e'] }, 'each key gets the elements of `emptyValue`');
+        st.notEqual(fromEmptyValue.a, emptyValue, 'the first key does not hold the `emptyValue` array');
+        st.notEqual(fromEmptyValue.b, emptyValue, 'neither does the second');
+        st.equal(fromEmptyValue.a, fromEmptyValue.b, 'both keys hold one copy');
+
+        var decoded = [];
+        decoded[1] = 'd';
+        var fromDecoder = qs.parse('a=1&b=2', {
+            decoder: function (str, defaultDecoder, charset, type) {
+                return type === 'value' ? decoded : defaultDecoder(str, defaultDecoder, charset);
+            }
+        });
+        st.deepEqual(fromDecoder, { a: ['d'], b: ['d'] }, 'each key gets the compacted elements of the array from the decoder');
+        st.notEqual(fromDecoder.a, decoded, 'the first key does not hold the array from the decoder');
+        st.notEqual(fromDecoder.b, decoded, 'neither does the second');
+        st.equal(fromDecoder.a, fromDecoder.b, 'both keys hold one copy');
+        st.deepEqual(Object.keys(decoded), ['1'], 'the array from the decoder is not compacted');
+
+        st.end();
+    });
+
     t.test('parses string with comma as array divider', function (st) {
         st.deepEqual(qs.parse('foo=bar,tee', { comma: true }), { foo: ['bar', 'tee'] });
         st.deepEqual(qs.parse('foo[bar]=coffee,tee', { comma: true }), { foo: { bar: ['coffee', 'tee'] } });
