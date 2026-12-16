@@ -3326,6 +3326,64 @@ test('`duplicates` option', function (t) {
         st.end();
     });
 
+    t.test('compacts a sparse array the caller supplied without mutating it', function (st) {
+        var sparse = function (value) {
+            var arr = [];
+            arr[1] = value;
+            return arr;
+        };
+        var decoderFor = function (value) {
+            return function (str, defaultDecoder, charset, type) {
+                return type === 'value' ? value : defaultDecoder(str, defaultDecoder, charset);
+            };
+        };
+
+        var emptyValue = sparse('e');
+        st.deepEqual(qs.parse('a', { strictEmptyHandling: true, emptyValue: emptyValue }), { a: ['e'] }, 'a sparse `emptyValue` is compacted');
+        st.deepEqual(Object.keys(emptyValue), ['1'], 'the `emptyValue` array is not compacted');
+        st.deepEqual(
+            qs.parse('a', { strictEmptyHandling: true, emptyValue: Object.freeze(sparse('f')) }),
+            { a: ['f'] },
+            'a frozen sparse `emptyValue` is compacted'
+        );
+
+        var decoded = sparse('d');
+        st.deepEqual(qs.parse('a=1', { decoder: decoderFor(decoded) }), { a: ['d'] }, 'a sparse array from the decoder is compacted');
+        st.deepEqual(Object.keys(decoded), ['1'], 'the array from the decoder is not compacted');
+        st.deepEqual(qs.parse('a=1', { decoder: decoderFor(Object.freeze(sparse('z'))) }), { a: ['z'] }, 'a frozen sparse array from the decoder is compacted');
+
+        st.test('with a read-only `length`', { skip: !hasPropertyDescriptors }, function (s2t) {
+            var readOnly = sparse('r');
+            Object.defineProperty(readOnly, 'length', { writable: false });
+            s2t.deepEqual(qs.parse('a=1', { decoder: decoderFor(readOnly) }), { a: ['r'] }, 'a sparse array with a read-only `length` is compacted');
+
+            s2t.end();
+        });
+
+        st.end();
+    });
+
+    t.test('an object from the decoder keeps its array\'s elements when another object from the decoder is frozen', function (st) {
+        var kept = ['keep'];
+        var holder = { list: kept };
+        var frozen = Object.freeze({ list: ['y'] });
+        var decoder = function (str, defaultDecoder, charset, type) {
+            if (type !== 'value') {
+                return defaultDecoder(str, defaultDecoder, charset);
+            }
+            return str === '1' ? holder : frozen;
+        };
+
+        try {
+            qs.parse('a=1&b=2', { decoder: decoder });
+        } catch (e) {
+            st.ok(e instanceof TypeError, 'writing to the frozen object can throw');
+        }
+        st.deepEqual(holder.list, ['keep'], 'the other object still holds every element');
+
+        st.end();
+    });
+
     t.test('`[]=` in a value does not force combining', function (st) {
         st.deepEqual(
             qs.parse('a[b]=1&a[b]=2[]=3', { duplicates: 'last' }),
