@@ -2777,4 +2777,28 @@ test('stringifies empty keys', function (t) {
 
         st.end();
     });
+
+    t.test('serializes more values under one key than can be spread as arguments', function (st) {
+        var count = 200000;
+
+        var arr = new Array(count);
+        var expectedArray = new Array(count);
+        for (var i = 0; i < count; ++i) {
+            arr[i] = 'x' + i;
+            expectedArray[i] = 'a=x' + i;
+        }
+        var fromArray = qs.stringify({ a: arr }, { arrayFormat: 'repeat', encode: false });
+        st.ok(fromArray === expectedArray.join('&'), 'every entry of a long array is serialized once, in order');
+
+        var nested = {};
+        var expectedObject = new Array(count);
+        for (var j = 0; j < count; ++j) {
+            nested['k' + j] = 'v' + j;
+            expectedObject[j] = 'a[k' + j + ']=v' + j;
+        }
+        var fromObject = qs.stringify({ a: nested }, { encode: false });
+        st.ok(fromObject === expectedObject.join('&'), 'every key of a wide nested object is serialized once, in order');
+
+        st.end();
+    });
 });
