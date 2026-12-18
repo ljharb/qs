@@ -44,7 +44,7 @@
         "common-shakeify": "~1.0.0",
         "eclint": "^2.8.1",
         "es-value-fixtures": "^1.7.1",
-        "eslint": "^10.16.0",
+        "eslint": "^10.17.0",
         "evalmd": "^0.1.0",
         "for-each": "^0.3.5",
         "glob": "=10.3.7",
@@ -65,7 +65,7 @@
         "object-inspect": "^1.14.0",
         "pargs": "^1.8.1",
         "qs-iconv": "^1.0.4",
-        "safe-publish-latest": "^2.0.0",
+        "safe-publish-latest": "^3.0.0",
         "safer-buffer": "^2.1.2",
         "tape": "^5.11.0",
         "unassertify": "^3.0.1"
