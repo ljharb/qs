@@ -3396,6 +3396,87 @@ test('`duplicates` option', function (t) {
         st.end();
     });
 
+    t.test('plain and `[]` spellings of one key', function (st) {
+        st.deepEqual(qs.parse('a[]=x&a[]=z&a=y'), { a: ['x', 'z', 'y'] }, 'a trailing plain value stays last');
+        st.deepEqual(qs.parse('a[]=x&a=y', { depth: 0 }), { 'a[]': 'x', a: 'y' }, 'with depth 0 the two spellings stay separate literal keys');
+        st.deepEqual(qs.parse('a[]&a=x', { allowEmptyArrays: true }), { a: ['x'] }, 'with allowEmptyArrays a bare [] is an empty array, not an element');
+        st.deepEqual(
+            qs.parse('a[]&a=y', { allowEmptyArrays: true, strictEmptyHandling: true }),
+            { a: ['y'] },
+            'with allowEmptyArrays and strictEmptyHandling a bare [] is an empty array, not an element'
+        );
+        st.deepEqual(qs.parse('a[0]=x&a[0][]=y'), { a: ['x', ['y']] }, 'an index plus [] nests the value');
+        st.deepEqual(qs.parse('a[]=x&a[][]=y'), { a: ['x', 'y'] }, 'a key ending in [] plus another []');
+        st.deepEqual(qs.parse('a[][b]=x&a[][b][]=y'), { a: [{ b: ['x', 'y'] }] }, 'a [] inside both spellings');
+        st.deepEqual(qs.parse('a[]x=v0&a[1]=v1&a[]x[]=v2'), { a: ['v0', 'v1', 'v2'] }, 'text after a [] group');
+        st.deepEqual(qs.parse('toString=x&toString[]=y'), {}, 'a prototype key is dropped');
+        st.deepEqual(qs.parse('[]=x&=y', { allowEmptyKeys: true }), { '': ['x', 'y'] }, 'an empty key');
+        st.deepEqual(qs.parse('a[]=x&a=y&a[b]=z'), { a: { 0: 'x', 1: 'y', b: 'z' } }, 'a named sibling');
+        st.deepEqual(qs.parse('a[]=x&a=y&a.b=z', { allowDots: true }), { a: { 0: 'x', 1: 'y', b: 'z' } }, 'a named sibling spelled with a dot');
+
+        st.deepEqual(
+            qs.parse('a=x,y&a=z&a[]=w', { comma: true, arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z', 3: 'w' } },
+            'a comma group past the limit, then a duplicate, then a [] value: each value once'
+        );
+
+        var renamingDecoder = function (str, defaultDecoder, charset, type) {
+            var value = defaultDecoder(str, defaultDecoder, charset);
+            return type === 'key' && value === 'a[]' ? 'b' : value;
+        };
+        st.deepEqual(qs.parse('a[]=1&b=2&b[]=3', { decoder: renamingDecoder }), { b: ['1', '2', '3'] }, 'a key the decoder renames');
+
+        st.test('with a symbol key from the decoder', { skip: !v.hasSymbols }, function (s2t) {
+            var sym = Symbol('s');
+            var symbolDecoder = function (str, defaultDecoder, charset, type) {
+                var value = defaultDecoder(str, defaultDecoder, charset);
+                return type === 'key' && value === 's' ? sym : value;
+            };
+            s2t.deepEqual(qs.parse('a[]=x&s=y&a=z', { decoder: symbolDecoder }), { a: ['x', 'z'] }, 'the symbol key is dropped');
+            s2t.end();
+        });
+
+        st.deepEqual(
+            qs.parse('__proto__[]=x&__proto__=y', { arrayLimit: 1, throwOnLimitExceeded: true, plainObjects: true }),
+            { __proto__: null },
+            'a `__proto__` key is dropped without counting its values against the limit'
+        );
+        st.deepEqual(
+            qs.parse('a[__proto__][]=x&a[__proto__]=y', { allowPrototypes: true, arrayLimit: 1, throwOnLimitExceeded: true }),
+            { a: {} },
+            'a nested `__proto__` key is dropped without counting its values against the limit'
+        );
+        st['throws'](
+            function () { qs.parse('a[]=x&a=y&b[c][d]=1', { depth: 1, strictDepth: true }); },
+            RangeError,
+            'strictDepth still throws for another key'
+        );
+
+        st.end();
+    });
+
+    t.test('combining plain and `[]` spellings does not mutate or loop over an array the caller supplied', function (st) {
+        var emptyValue = ['E'];
+        var result = qs.parse('a&a[]=x&a', { strictEmptyHandling: true, emptyValue: emptyValue });
+        st.equal(result.a.length, 3, 'the same `emptyValue` twice gives two elements plus the [] value');
+        st.deepEqual(emptyValue, ['E'], 'the `emptyValue` array is unchanged');
+
+        var frozen = Object.freeze(['E']);
+        st.doesNotThrow(
+            function () { qs.parse('a&a[]=x&a=y', { strictEmptyHandling: true, emptyValue: frozen }); },
+            'a frozen `emptyValue` does not throw'
+        );
+
+        var shared = ['s'];
+        var decoder = function (str, defaultDecoder, charset, type) {
+            return type === 'value' && str === 'S' ? shared : defaultDecoder(str, defaultDecoder, charset);
+        };
+        st.equal(qs.parse('a=S&a[]=x&a=S', { decoder: decoder }).a.length, 3, 'the same decoder array twice gives two elements plus the [] value');
+        st.deepEqual(shared, ['s'], 'the array the decoder returned is unchanged');
+
+        st.end();
+    });
+
     t.test('compacts a sparse array the caller supplied without mutating it', function (st) {
         var sparse = function (value) {
             var arr = [];
