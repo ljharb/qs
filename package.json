@@ -47,7 +47,7 @@
         "eslint": "^10.17.0",
         "evalmd": "^0.1.0",
         "for-each": "^0.3.5",
-        "glob": "=10.3.7",
+        "glob": "=14.0.6",
         "has-bigints": "^1.1.0",
         "has-override-mistake": "^1.0.1",
         "has-property-descriptors": "^1.0.2",
