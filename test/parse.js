@@ -3882,6 +3882,86 @@ test('mixed array and object notation', function (t) {
         st.end();
     });
 
+    t.test('plain and [] values for the same key keep input order', function (st) {
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z'),
+            { a: ['x', 'y', 'z'] },
+            'a plain value between [] values stays in place'
+        );
+        st.deepEqual(
+            qs.parse('a=x&a[]=y&a=z'),
+            { a: ['x', 'y', 'z'] },
+            'a [] value between plain values stays in place'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z&a[]=w'),
+            { a: ['x', 'y', 'z', 'w'] },
+            'several [] values after a plain value stay in order'
+        );
+        st.deepEqual(
+            qs.parse('a[]=x&a=y&a[]=z', { arrayLimit: 1 }),
+            { a: { 0: 'x', 1: 'y', 2: 'z' } },
+            'past the limit the order is kept in the overflow object'
+        );
+        st.deepEqual(
+            qs.parse('a[b]=x&a[b][]=y&a[b]=z'),
+            { a: { b: ['x', 'y', 'z'] } },
+            'the same for a nested key'
+        );
+        st.deepEqual(
+            qs.parse('a[x]&a[x][]&a[x]=', { strictEmptyHandling: true }),
+            { a: { x: [null, null, ''] } },
+            'bare and empty values stay in place'
+        );
+        st.deepEqual(
+            qs.parse('a=v0&a[]=v1,v2&a=v3', { comma: true }),
+            { a: ['v0', ['v1', 'v2'], 'v3'] },
+            'a comma group under [] stays one element, in place'
+        );
+        st.deepEqual(
+            qs.parse('a=1,2,3&a[]=x&a=y', { comma: true, arrayLimit: 2 }),
+            { a: { 0: '1', 1: '2', 2: '3', 3: 'x', 4: 'y' } },
+            'a comma group past the limit, then [] and plain values: each value once, in order'
+        );
+        st.deepEqual(qs.parse('b=x&b[]=y&b=z&=w'), { b: ['x', 'y', 'z'] }, 'an empty key elsewhere does not get in the way');
+
+        var renamingDecoder = function (str, defaultDecoder, charset, type) {
+            var value = defaultDecoder(str, defaultDecoder, charset);
+            return type === 'key' && value === 'x' ? 'a[]' : value;
+        };
+        st.deepEqual(qs.parse('a[]=1&a=2&x=3', { decoder: renamingDecoder }), { a: ['1', '2', '3'] }, 'a key the decoder renames to the [] spelling');
+
+        var numericDecoder = function (str, defaultDecoder, charset, type) {
+            var value = defaultDecoder(str, defaultDecoder, charset);
+            return type === 'key' && value === 'n' ? 5 : value;
+        };
+        st.deepEqual(qs.parse('5[]=x&n=y&5[]=z', { decoder: numericDecoder }), { 5: ['x', 'y', 'z'] }, 'a number key from the decoder');
+
+        st.end();
+    });
+
+    t.test('plain and [] values for the same key keep input order with an array the caller supplied', function (st) {
+        var emptyValue = ['E'];
+        st.deepEqual(
+            qs.parse('a&a[]=x&a', { strictEmptyHandling: true, emptyValue: emptyValue }),
+            { a: ['E', 'x', 'E'] },
+            'the same `emptyValue` twice'
+        );
+        st.deepEqual(
+            qs.parse('a&a[]=x&a=y', { strictEmptyHandling: true, emptyValue: Object.freeze(['E']) }),
+            { a: ['E', 'x', 'y'] },
+            'a frozen `emptyValue`'
+        );
+
+        var shared = ['s'];
+        var decoder = function (str, defaultDecoder, charset, type) {
+            return type === 'value' && str === 'S' ? shared : defaultDecoder(str, defaultDecoder, charset);
+        };
+        st.deepEqual(qs.parse('a=S&a[]=x&a=S', { decoder: decoder }), { a: ['s', 'x', 's'] }, 'the same decoder array twice');
+
+        st.end();
+    });
+
     t.test('an array past the limit merges another array the way an array does', function (st) {
         st.deepEqual(
             qs.parse('a[]=z&a=x&a=y', { arrayLimit: 1 }),
