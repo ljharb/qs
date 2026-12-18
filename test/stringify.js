@@ -183,14 +183,10 @@ test('stringify()', function (t) {
                 { 'name.obj': 'John' },
                 { encodeDotInKeys: true, allowDots: true, encodeValuesOnly: true }
             ),
-            'name%2Eobj=John',
+            'name%252Eobj=John',
             'with encodeValuesOnly true'
         );
 
-        // With `encodeValuesOnly` the key encoder is skipped, so the dot is encoded once
-        // (`%2E`) rather than twice. That single `%2E` decodes back to a structural dot, so
-        // unlike the default output below this does not round-trip to the original dotted key
-        // (a pre-existing `encodeValuesOnly` + `encodeDotInKeys` limitation, not new here).
         st.deepEqual(
             qs.parse(
                 qs.stringify(
@@ -199,8 +195,8 @@ test('stringify()', function (t) {
                 ),
                 { allowDots: true, decodeDotInKeys: true }
             ),
-            { name: { obj: 'John' } },
-            'with encodeValuesOnly the single-encoded dot decodes structurally (does not round-trip)'
+            { 'name.obj': 'John' },
+            'with encodeValuesOnly the escaped dot still round-trips'
         );
 
         st.deepEqual(
@@ -347,12 +343,12 @@ test('stringify()', function (t) {
             qs.stringify({ 'name.obj': { first: 'John', last: 'Doe' } }, {
                 encodeDotInKeys: true, allowDots: true, encodeValuesOnly: true
             }),
-            'name%2Eobj.first=John&name%2Eobj.last=Doe'
+            'name%252Eobj.first=John&name%252Eobj.last=Doe'
         );
 
         st.equal(
             qs.stringify({ 'name.obj.subobject': { 'first.godly.name': 'John', last: 'Doe' } }, { allowDots: true, encodeDotInKeys: true, encodeValuesOnly: true }),
-            'name%2Eobj%2Esubobject.first%2Egodly%2Ename=John&name%2Eobj%2Esubobject.last=Doe'
+            'name%252Eobj%252Esubobject.first%252Egodly%252Ename=John&name%252Eobj%252Esubobject.last=Doe'
         );
 
         st.end();
@@ -2494,8 +2490,35 @@ test('stringify()', function (t) {
         st.end();
     });
 
-    t.test('`encodeDotInKeys` escapes a key dot once with `encode: false`', function (st) {
-        st.equal(qs.stringify({ 'a.b': { c: 'd' } }, { allowDots: true, encodeDotInKeys: true, encode: false }), 'a%2Eb.c=d');
+    t.test('`encodeDotInKeys` escapes a key dot the same way whether or not the key is encoded', function (st) {
+        var encoded = qs.stringify({ 'a.b': { c: 'd' } }, { allowDots: true, encodeDotInKeys: true });
+        st.equal(encoded, 'a%252Eb.c=d', 'with the key encoder');
+        st.equal(
+            qs.stringify({ 'a.b': { c: 'd' } }, { allowDots: true, encodeDotInKeys: true, encode: false }),
+            encoded,
+            'with `encode: false`'
+        );
+        st.equal(
+            qs.stringify({ 'a.b': { c: 'd' } }, { allowDots: true, encodeDotInKeys: true, encodeValuesOnly: true }),
+            encoded,
+            'with `encodeValuesOnly: true`'
+        );
+
+        forEach([
+            { allowDots: true, encodeDotInKeys: true },
+            { allowDots: true, encodeDotInKeys: true, encode: false },
+            { allowDots: true, encodeDotInKeys: true, encodeValuesOnly: true }
+        ], function (options) {
+            st.deepEqual(
+                qs.parse(
+                    qs.stringify({ 'user.role': 'admin' }, options),
+                    { allowDots: true, decodeDotInKeys: true }
+                ),
+                { 'user.role': 'admin' },
+                'a literal dot in a key stays one key: ' + inspect(options)
+            );
+        });
+
         st.end();
     });
 
