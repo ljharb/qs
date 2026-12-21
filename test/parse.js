@@ -534,10 +534,12 @@ test('parse()', function (t) {
         st.end();
     });
 
-    t.test('currently moves the key/value split to a later `]=` when the first `=` comes before any bracket group', function (st) {
-        characterizeParse(st, 'a=b[c]=d', undefined, { 'a=b': { c: 'd' } }, 'literal brackets after the first `=`');
-        characterizeParse(st, 'a=%5Bx]=1', undefined, { 'a=': { x: '1' } }, 'a literal `]=` after encoded brackets');
-        characterizeParse(st, 'a%5Bk=v]=w', { delimiter: '[' }, { a: '', 'k=v]': 'w' }, 'an encoded bracket that splits as the delimiter');
+    t.test('splits on the first `=` when it comes before any bracket group', function (st) {
+        st.deepEqual(qs.parse('a=b[c]=d'), { a: 'b[c]=d' }, 'literal brackets after the first `=`');
+        st.deepEqual(qs.parse('a=b]=c'), { a: 'b]=c' }, 'literal `]=` with no bracket group at all');
+        st.deepEqual(qs.parse('a=%5Bx]=1'), { a: '[x]=1' }, 'a literal `]=` after encoded brackets');
+        st.deepEqual(qs.parse('a%5Bk=v]=w', { delimiter: '[' }), { a: '', k: 'v]=w' }, 'an encoded bracket that splits as the delimiter');
+        st.deepEqual(qs.parse('a=1&a=b[c]=d'), { a: ['1', 'b[c]=d'] }, 'the value combines with the same key');
         st.end();
     });
 
