@@ -3104,9 +3104,24 @@ test('parse()', function (t) {
         st.end();
     });
 
-    t.test('appending objects with `[]` merges them into one element; indices give separate objects', function (st) {
+    t.test('appending objects with `[]` merges non-conflicting keys and starts a new element on repeat', function (st) {
         st.deepEqual(qs.parse('a[][b]=c&a[][d]=e'), { a: [{ b: 'c', d: 'e' }] });
-        st.deepEqual(qs.parse('a[][b]=c&a[][b]=e'), { a: [{ b: ['c', 'e'] }] });
+        st.deepEqual(qs.parse('a[][b]=c&a[][b]=e'), { a: [{ b: 'c' }, { b: 'e' }] });
+        st.deepEqual(qs.parse('a[][name]=foo&a[][value]=1&a[][name]=bar&a[][value]=2'), {
+            a: [{ name: 'foo', value: '1' }, { name: 'bar', value: '2' }]
+        });
+        st.deepEqual(qs.parse('a[][x][y]=1&a[][x][z]=2&a[][x][y]=3&a[][x][z]=4'), {
+            a: [{ x: { y: '1', z: '2' } }, { x: { y: '3', z: '4' } }]
+        });
+        st.deepEqual(qs.parse('a[][name]=foo&a[][items][]=1&a[][items][]=2&a[][name]=bar&a[][items][]=3'), {
+            a: [{ name: 'foo', items: ['1', '2'] }, { name: 'bar', items: ['3'] }]
+        });
+        st.deepEqual(qs.parse('a[][0]=1&a[][1]=2'), { a: ['1', '2'] });
+        st.deepEqual(qs.parse('a[][x]=1&a[][x]=2', { arrayLimit: 0 }), { a: { 0: { x: '1' }, 1: { x: '2' } } });
+        st.deepEqual(qs.parse('a[][items][]=1&a[][items][]=2&a[][items][]=3', { arrayLimit: 1 }), {
+            a: [{ items: { 0: '1', 1: '2', 2: '3' } }]
+        });
+        st.deepEqual(qs.parse('a[]&a[][b]=c', { allowEmptyArrays: true }), { a: [{ b: 'c' }] });
         st.deepEqual(qs.parse('a[0][b]=c&a[1][d]=e'), { a: [{ b: 'c' }, { d: 'e' }] });
         st.end();
     });
@@ -3407,7 +3422,7 @@ test('`duplicates` option', function (t) {
         );
         st.deepEqual(qs.parse('a[0]=x&a[0][]=y'), { a: ['x', ['y']] }, 'an index plus [] nests the value');
         st.deepEqual(qs.parse('a[]=x&a[][]=y'), { a: ['x', 'y'] }, 'a key ending in [] plus another []');
-        st.deepEqual(qs.parse('a[][b]=x&a[][b][]=y'), { a: [{ b: ['x', 'y'] }] }, 'a [] inside both spellings');
+        st.deepEqual(qs.parse('a[][b]=x&a[][b][]=y'), { a: [{ b: 'x' }, { b: ['y'] }] }, 'a [] inside both spellings');
         st.deepEqual(qs.parse('a[]x=v0&a[1]=v1&a[]x[]=v2'), { a: ['v0', 'v1', 'v2'] }, 'text after a [] group');
         st.deepEqual(qs.parse('toString=x&toString[]=y'), {}, 'a prototype key is dropped');
         st.deepEqual(qs.parse('[]=x&=y', { allowEmptyKeys: true }), { '': ['x', 'y'] }, 'an empty key');
