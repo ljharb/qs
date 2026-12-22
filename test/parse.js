@@ -2662,6 +2662,79 @@ test('parse()', function (t) {
             sst.end();
         });
 
+        st.test('counts every element added to a sparse array longer than arrayLimit', function (sst) {
+            var appends = 'a[4]=w&a[0]x1=p&a[0]x2=q&a[0]x3=r&a[0]x4=s';
+            sst.deepEqual(
+                qs.parse(appends, { arrayLimit: 5 }),
+                { a: ['p', 'w', 'q', 'r', 's'] },
+                'five elements stay an array'
+            );
+            sst.deepEqual(
+                qs.parse(appends + '&a[0]x5=t', { arrayLimit: 5 }),
+                { a: { 0: 'p', 4: 'w', 5: 'q', 6: 'r', 7: 's', 8: 't' } },
+                'a sixth element converts to an object'
+            );
+            sst['throws'](
+                function () { qs.parse(appends + '&a[0]x5=t', { arrayLimit: 5, throwOnLimitExceeded: true }); },
+                new RangeError('Array limit exceeded. Only 5 elements allowed in an array.'),
+                'and throws with throwOnLimitExceeded'
+            );
+
+            var holesFilled = 'a[4]=w&a=p&a[0]x1=q&a[1]x2=r&a[2]x3=s';
+            sst.deepEqual(
+                qs.parse(holesFilled, { arrayLimit: 5 }),
+                { a: ['q', 'r', 's', 'w', 'p'] },
+                'a value written into a hole is an element too'
+            );
+            sst['throws'](
+                function () { qs.parse(holesFilled + '&a[3]x4=t', { arrayLimit: 5, throwOnLimitExceeded: true }); },
+                new RangeError('Array limit exceeded. Only 5 elements allowed in an array.'),
+                'so a sixth hole filled throws'
+            );
+
+            var named = ['q'];
+            named.foo = 'F';
+            named['-1'] = 'F';
+            named['01'] = 'F';
+            named['1x'] = 'F';
+            named['4294967295'] = 'F';
+            sst.deepEqual(
+                qs.parse({ 'a[4]': 'w', a: 'p', '[a]': named, 'a[1]x': 'r', 'a[2]x': 's' }, { arrayLimit: 5, throwOnLimitExceeded: true }),
+                { a: ['q', 'r', 's', 'w', 'p'] },
+                'a non-index property of an input array is not an element'
+            );
+
+            sst.end();
+        });
+
+        st.test('counts an array again in each parse, after the caller changes it', function (sst) {
+            var Holder = function Holder() {
+                this.q = [];
+                this.q[3] = 'x';
+            };
+
+            var grown = new Holder();
+            qs.parse({ a: grown, 'a[q]': 'y' }, { arrayLimit: 3 });
+            grown.q[grown.q.length] = 'p';
+            grown.q[grown.q.length] = 'r';
+            sst.deepEqual(
+                qs.parse({ a: grown, 'a[q]': 'z' }, { arrayLimit: 3 }).a.q,
+                { 3: 'x', 4: 'y', 5: 'p', 6: 'r', 7: 'z' },
+                'elements the caller added count toward arrayLimit'
+            );
+
+            var shrunk = new Holder();
+            shrunk.q[2] = 'w';
+            qs.parse({ a: shrunk, 'a[q]': 'y' }, { arrayLimit: 3 });
+            delete shrunk.q[2];
+            delete shrunk.q[3];
+            var afterDelete = qs.parse({ a: shrunk, 'a[q]': 'z' }, { arrayLimit: 3, throwOnLimitExceeded: true }).a.q;
+            sst.ok(Array.isArray(afterDelete), 'elements the caller removed do not count toward arrayLimit');
+            sst.deepEqual(Object.keys(afterDelete), ['4', '5'], 'and the values are appended');
+
+            sst.end();
+        });
+
         st.test('enforces arrayLimit when a strictMerge conflict appends to its container', function (sst) {
             var aliased = 'a[z]=o&a=p&a[y]=q&[a]=r';
             sst['throws'](
