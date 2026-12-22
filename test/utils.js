@@ -431,6 +431,36 @@ test('merge()', function (t) {
         st.end();
     });
 
+    t.test('counts a sparse array once per set of counts', { skip: typeof Proxy !== 'function' }, function (st) {
+        var holeReads = 0;
+        var sparse = [];
+        sparse[9] = 'x';
+        var target = new Proxy(sparse, {
+            getOwnPropertyDescriptor: function (arr, key) {
+                if (typeof key === 'string' && Number(key) < 9) {
+                    holeReads += 1;
+                }
+                return Object.getOwnPropertyDescriptor(arr, key);
+            }
+        });
+        var options = { arrayLimit: 10 };
+        var counts = {};
+
+        st.equal(utils.merge(target, 'a', options, null, counts), target, 'the first value is appended');
+        st.equal(holeReads, 9, 'the first merge counts the array');
+
+        holeReads = 0;
+        utils.merge(utils.merge(utils.merge(target, 'b', options, null, counts), 'c', options, null, counts), 'd', options, null, counts);
+        st.equal(holeReads, 0, 'later merges with the same counts do not visit its holes again');
+
+        utils.merge(target, 'e', options, null, {});
+        st.equal(holeReads, 9, 'new counts count the array again');
+
+        st.deepEqual(sparse.slice(9), ['x', 'a', 'b', 'c', 'd', 'e'], 'every value is appended');
+
+        st.end();
+    });
+
     t.end();
 });
 
