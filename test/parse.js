@@ -534,20 +534,28 @@ test('parse()', function (t) {
         st.end();
     });
 
-    t.test('currently moves the key/value split to a later `]=` when the first `=` comes before any bracket group', function (st) {
-        characterizeParse(st, 'a=b[c]=d', undefined, { 'a=b': { c: 'd' } }, 'literal brackets after the first `=`');
-        characterizeParse(st, 'a=%5Bx]=1', undefined, { 'a=': { x: '1' } }, 'a literal `]=` after encoded brackets');
-        characterizeParse(st, 'a%5Bk=v]=w', { delimiter: '[' }, { a: '', 'k=v]': 'w' }, 'an encoded bracket that splits as the delimiter');
+    t.test('splits on the first `=` when brackets come after it', function (st) {
+        st.deepEqual(qs.parse('q=%5B1%5D=2'), { q: '[1]=2' }, 'encoded brackets after the first `=`');
+        st.deepEqual(qs.parse('q=[1]=2'), { q: '[1]=2' }, 'literal brackets after the first `=`');
+        st.deepEqual(qs.parse('role=guest%5Bx%5Dy%5D=z'), { role: 'guest[x]y]=z' }, 'a group that opens after the first `=`');
+        st.deepEqual(qs.parse('role=guest[x]y]=z'), { role: 'guest[x]y]=z' }, 'a literal group that opens after the first `=`');
+        st.deepEqual(qs.parse('role=guest%5D=admin'), { role: 'guest]=admin' }, 'encoded `]=` with no bracket group at all');
+        st.deepEqual(qs.parse('role=guest]=admin'), { role: 'guest]=admin' }, 'literal `]=` with no bracket group at all');
+        st.deepEqual(qs.parse('q=x%5B%5D=1'), { q: 'x[]=1' }, 'an encoded `[]=` in the value does not make the key an array');
+        st.deepEqual(qs.parse('q=x[]=1'), { q: 'x[]=1' }, 'a literal `[]=` in the value does not make the key an array');
+        st.deepEqual(qs.parse('next=/search?filter%5Bname%5D=x'), { next: '/search?filter[name]=x' }, 'a URL with a bracketed parameter as the value');
+        st.deepEqual(qs.parse('next=/search?filter[name]=x'), { next: '/search?filter[name]=x' }, 'a URL with a literal bracketed parameter as the value');
+        st.deepEqual(qs.parse('a=%5Bx%5D=1&b=%5By%5D=2'), { a: '[x]=1', b: '[y]=2' }, 'more than one such parameter');
+        st.deepEqual(qs.parse('a=%5Bx]=1'), { a: '[x]=1' }, 'a literal `]=` closing an encoded group');
+        st.deepEqual(qs.parse('a%5Bk=v]=w', { delimiter: '[' }), { a: '', k: 'v]=w' }, 'an encoded bracket that splits as the delimiter');
         st.end();
     });
 
-    t.test('splits on the first `=` when encoded brackets come after it', function (st) {
-        st.deepEqual(qs.parse('q=%5B1%5D=2'), { q: '[1]=2' }, 'encoded brackets after the first `=`');
-        st.deepEqual(qs.parse('role=guest%5Bx%5Dy%5D=z'), { role: 'guest[x]y]=z' }, 'a group that opens after the first `=`');
-        st.deepEqual(qs.parse('role=guest%5D=admin'), { role: 'guest]=admin' }, 'encoded `]=` with no bracket group at all');
-        st.deepEqual(qs.parse('q=x%5B%5D=1'), { q: 'x[]=1' }, 'an encoded `[]=` in the value does not make the key an array');
-        st.deepEqual(qs.parse('next=/search?filter%5Bname%5D=x'), { next: '/search?filter[name]=x' }, 'a URL with a bracketed parameter as the value');
-        st.deepEqual(qs.parse('a=%5Bx%5D=1&b=%5By%5D=2'), { a: '[x]=1', b: '[y]=2' }, 'more than one such parameter');
+    t.test('a `]=` still ends the key when a group opens before the first `=`', function (st) {
+        st.deepEqual(qs.parse('a[>=]=23'), { a: { '>=': '23' } }, 'a literal group holding the first `=`');
+        st.deepEqual(qs.parse('a%5B>=%5D=23'), { a: { '>=': '23' } }, 'an encoded group holding the first `=`');
+        st.deepEqual(qs.parse('a[b=c]=d'), { a: { 'b=c': 'd' } }, 'a group whose contents hold the first `=`');
+        st.deepEqual(qs.parse('a[b]=c]=d'), { a: { b: 'c]=d' } }, 'a later `]=` in the value of a bracketed key');
         st.end();
     });
 
