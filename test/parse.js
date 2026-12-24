@@ -4259,3 +4259,212 @@ test('mixed array and object notation', function (t) {
 
     t.end();
 });
+
+test('containers the caller supplies are not changed', function (t) {
+    var decodeTo = function (map, opts) {
+        var options = opts || {};
+        options.decoder = function (str, defaultDecoder, charset, type) {
+            return type === 'value' && Object.prototype.hasOwnProperty.call(map, str) ? map[str] : defaultDecoder(str, defaultDecoder, charset);
+        };
+        return options;
+    };
+
+    t.test('an object a decoder returns more than once', function (st) {
+        var cached = { k: 'v' };
+        var options = decodeTo({ S: cached });
+
+        st.deepEqual(qs.parse('a=S&a[added]=1', options), { a: { k: 'v', added: '1' } }, 'is merged into');
+        st.deepEqual(cached, { k: 'v' }, 'is not changed');
+        st.deepEqual(qs.parse('b=S', options), { b: { k: 'v' } }, 'so a later parse does not see the earlier one');
+
+        for (var i = 0; i < 3; i++) {
+            st.deepEqual(
+                qs.parse('a=S&a=S&a[]=S&a[]=S&a[x]=1', options),
+                { a: { 0: { k: ['v', 'v', 'v'] }, 1: { k: ['v', 'v', 'v'] }, x: '1' } },
+                'merged into itself gives the same result every time: ' + i
+            );
+        }
+        st.deepEqual(cached, { k: 'v' }, 'and is still not changed');
+
+        st.deepEqual(
+            qs.parse('a=S&a=S&a=S&a[]=S&a[]=S&a[]=S&a[x]=1', options),
+            { a: { 0: { k: ['v', 'v', 'v', 'v'] }, 1: { k: ['v', 'v', 'v', 'v'] }, 2: { k: ['v', 'v', 'v', 'v'] }, x: '1' } },
+            'each repetition in one parse adds one value, rather than doubling them'
+        );
+
+        st.deepEqual(
+            qs.parse('a=S&b=S&a[x]=1', options),
+            { a: { k: 'v', x: '1' }, b: { k: 'v', x: '1' } },
+            'every key that holds it in one parse holds the merged copy'
+        );
+
+        st.end();
+    });
+
+    t.test('an overflow object from an earlier parse that a decoder returns', function (st) {
+        var over = qs.parse('z[]=1&z[]=2&z[]=3', { arrayLimit: 1 }).z;
+        var options = decodeTo({ B: over }, { arrayLimit: 1 });
+
+        st.deepEqual(qs.parse('a=B&a[]=x&a=y', options), { a: { 0: '1', 1: '2', 2: '3', 3: 'x', 4: 'y' } }, 'is appended to once per value, in order');
+        st.deepEqual(qs.parse('a=B&a=y', options), { a: { 0: '1', 1: '2', 2: '3', 3: 'y' } }, 'is appended to as an overflow object');
+        st.deepEqual(over, { 0: '1', 1: '2', 2: '3' }, 'is not changed');
+
+        st.end();
+    });
+
+    t.test('an object or overflow object passed as `emptyValue`', function (st) {
+        var emptyValue = { k: 'v' };
+        st.deepEqual(
+            qs.parse('a&a[added]=1&b', { strictEmptyHandling: true, emptyValue: emptyValue }),
+            { a: { k: 'v', added: '1' }, b: { k: 'v', added: '1' } },
+            'is merged into'
+        );
+        st.deepEqual(emptyValue, { k: 'v' }, 'is not changed');
+
+        var over = qs.parse('z[]=1&z[]=2&z[]=3', { arrayLimit: 1 }).z;
+        st.deepEqual(
+            qs.parse('a&a[]=x&a=y', { arrayLimit: 1, strictEmptyHandling: true, emptyValue: over }),
+            { a: { 0: '1', 1: '2', 2: '3', 3: 'x', 4: 'y' } },
+            'an overflow object is appended to once per value, in order'
+        );
+        st.deepEqual(over, { 0: '1', 1: '2', 2: '3' }, 'and is not changed');
+
+        st.end();
+    });
+
+    t.test('object input that holds one object in more than one place', function (st) {
+        var shared = { k: 'v' };
+        st.deepEqual(
+            qs.parse({ a: [shared, shared], 'a[]': [shared, shared], 'a[x]': '1' }),
+            { a: { 0: { k: ['v', 'v', 'v'] }, 1: { k: ['v', 'v', 'v'] }, x: '1' } },
+            'each merge adds one value, rather than doubling them'
+        );
+        st.deepEqual(shared, { k: 'v' }, 'the input object is not changed');
+
+        st.end();
+    });
+
+    t.test('an array and a null-prototype object a decoder returns', function (st) {
+        var arr = ['p'];
+        st.deepEqual(qs.parse('a=A&a[1]=q', decodeTo({ A: arr })), { a: ['p', 'q'] }, 'an array is merged into');
+        var twoKeys = qs.parse('a=A&b=A&a[1]=q', decodeTo({ A: arr }));
+        st.deepEqual(twoKeys, { a: ['p', 'q'], b: ['p', 'q'] }, 'every key that holds the array holds the merged elements');
+        st.equal(twoKeys.a, twoKeys.b, 'in one copy');
+        st.deepEqual(arr, ['p'], 'the array is not changed');
+
+        var nullProto = { __proto__: null, z: '1' };
+        var fromNullProto = qs.parse('a=N&a[x]=1', decodeTo({ N: nullProto }));
+        st.deepEqual(fromNullProto.a, { __proto__: null, z: '1', x: '1' }, 'a null-prototype object is merged into');
+        st.equal(Object.getPrototypeOf(fromNullProto.a), null, 'and stays null-prototype');
+        st.deepEqual(Object.keys(nullProto), ['z'], 'the null-prototype object is not changed');
+
+        var frozen = Object.freeze({ k: 'v' });
+        st.deepEqual(qs.parse('a=F&a[x]=1', decodeTo({ F: frozen })), { a: { k: 'v', x: '1' } }, 'a frozen object is merged into without throwing');
+
+        var sparse = [];
+        sparse[1] = 'd';
+        var holder = { x: sparse };
+        st.deepEqual(qs.parse('a=D', decodeTo({ D: holder })), { a: { x: ['d'] } }, 'an array inside an object is compacted');
+        st.equal(holder.x, sparse, 'without replacing the array inside the object');
+
+        st.end();
+    });
+
+    t.test('containers inside an object or array a decoder returns', function (st) {
+        var outer = { o: { k: 'v' }, l: ['p'] };
+        st.deepEqual(qs.parse('a=S&a[o][x]=1', decodeTo({ S: outer })), { a: { o: { k: 'v', x: '1' }, l: ['p'] } }, 'an object inside an object is merged into');
+        st.deepEqual(qs.parse('a=S&a[l][]=q', decodeTo({ S: outer })), { a: { o: { k: 'v' }, l: ['p', 'q'] } }, 'an array inside an object is appended to');
+        st.deepEqual(outer, { o: { k: 'v' }, l: ['p'] }, 'neither is changed');
+
+        var list = [{ q: '1' }, ['r']];
+        st.deepEqual(qs.parse('a[0]=x&a=X', decodeTo({ X: list })), { a: ['x', { 0: 'r', q: '1' }] }, 'an object moved out of an array is merged into');
+        st.deepEqual(qs.parse('a=X&a=v&a[0][z]=2', decodeTo({ X: [{ q: '1' }] })), { a: [{ q: '1', z: '2' }, 'v'] }, 'an object in an array that is combined is merged into');
+        st.deepEqual(list, [{ q: '1' }, ['r']], 'neither is changed');
+
+        st.end();
+    });
+
+    t.test('with `allowSparse`', function (st) {
+        var cached = { k: 'v' };
+        var twoKeys = qs.parse('a=S&b=S&a[x]=1', decodeTo({ S: cached }, { allowSparse: true }));
+        st.deepEqual(twoKeys, { a: { k: 'v', x: '1' }, b: { k: 'v', x: '1' } }, 'every key that holds an object holds the merged copy');
+        st.equal(twoKeys.a, twoKeys.b, 'in one copy');
+        st.deepEqual(cached, { k: 'v' }, 'the object is not changed');
+
+        var arr = ['p'];
+        st.deepEqual(qs.parse('a=A&b=A&a[1]=q', decodeTo({ A: arr }, { allowSparse: true })), { a: ['p', 'q'], b: ['p', 'q'] }, 'every key that holds an array holds the merged copy');
+        st.deepEqual(arr, ['p'], 'the array is not changed');
+
+        var inner = { k: 'v' };
+        var holder = [inner];
+        st.deepEqual(
+            qs.parse('a=H&b=I&b[x]=1', decodeTo({ H: holder, I: inner }, { allowSparse: true })),
+            { a: [{ k: 'v', x: '1' }], b: { k: 'v', x: '1' } },
+            'an array holding an object that is merged into holds the merged copy'
+        );
+        st.deepEqual(holder, [{ k: 'v' }], 'the array is not changed');
+        st.equal(holder[0], inner, 'and still holds the object');
+        st.deepEqual(inner, { k: 'v' }, 'the object is not changed');
+
+        var cyclic = { k: 'v' };
+        cyclic.self = cyclic;
+        var merged = qs.parse('a=C&a[x]=1', decodeTo({ C: cyclic }, { allowSparse: true }));
+        st.equal(merged.a.self, merged.a, 'the merged copy of a cyclic object keeps the cycle');
+        st.deepEqual(Object.keys(cyclic), ['k', 'self'], 'the cyclic object is not changed');
+
+        st.end();
+    });
+
+    t.test('a not concat-spreadable array a decoder returns', { skip: !v.hasSymbols || typeof Symbol.isConcatSpreadable !== 'symbol' || [].concat(Object.defineProperty([], Symbol.isConcatSpreadable, { value: false })).length !== 1 }, function (st) {
+        var unspreadable = ['p'];
+        unspreadable[Symbol.isConcatSpreadable] = false;
+        st.deepEqual(
+            qs.parse('a=U&[a]=x', decodeTo({ U: unspreadable }, { arrayLimit: 1 })),
+            { a: { 0: ['p'], 1: 'x' } },
+            'stays not concat-spreadable when a value is appended past `arrayLimit`'
+        );
+        st.deepEqual(unspreadable, ['p'], 'is not changed');
+
+        st.end();
+    });
+
+    t.test('a `strictMerge` conflict container and a named overflow object from an earlier parse', function (st) {
+        var conflict = qs.parse('a[b]=c&a=d&a[e]=f').a;
+        st.deepEqual(qs.parse('x=C&[x]=g', decodeTo({ C: conflict })), { x: { 0: { b: 'c' }, 1: 'd', 2: 'g', e: 'f' } }, 'a conflict container is appended to');
+        st.deepEqual(conflict, { 0: { b: 'c' }, 1: 'd', e: 'f' }, 'the conflict container is not changed');
+
+        var named = qs.parse('a[25]=x&a[n]=y').a;
+        st.deepEqual(qs.parse('b=Q&b[30]=z', decodeTo({ Q: named })), { b: { 25: 'x', 30: 'z', n: 'y' } }, 'a named overflow object is merged into');
+        st.deepEqual(named, { 25: 'x', n: 'y' }, 'the named overflow object is not changed');
+
+        var namedOver = qs.parse('a[]=1&a[]=2&a[]=3&a[n]=y', { arrayLimit: 1 }).a;
+        st.deepEqual(
+            qs.parse('b=Q&[b][]=z', decodeTo({ Q: namedOver }, { arrayLimit: 1 })),
+            { b: { 0: { 0: '1', 1: 'z' }, 1: '2', 2: '3', n: 'y' } },
+            'a copy of a named overflow object is still merged into as one'
+        );
+        st.deepEqual(namedOver, { 0: '1', 1: '2', 2: '3', n: 'y' }, 'and the named overflow object is not changed');
+
+        st.end();
+    });
+
+    t.test('a cyclic object a decoder returns', function (st) {
+        var cyclic = { k: 'v' };
+        cyclic.self = cyclic;
+        var options = decodeTo({ C: cyclic });
+
+        var merged = qs.parse('a=C&a[x]=1', options);
+        st.deepEqual(Object.keys(merged.a), ['k', 'self', 'x'], 'is merged into');
+        st.equal(merged.a.self, merged.a, 'the merged copy keeps the cycle');
+
+        var repeated = qs.parse('a=C&a=C&a[]=C&a[]=C&a[x]=1', options);
+        st.deepEqual(repeated.a[0].k, ['v', 'v', 'v'], 'merged into itself');
+        st.equal(repeated.a[0].self, repeated.a[0], 'keeps its cycle');
+        st.deepEqual(Object.keys(cyclic), ['k', 'self'], 'is not changed');
+        st.equal(cyclic.self, cyclic, 'and keeps its own cycle');
+
+        st.end();
+    });
+
+    t.end();
+});
