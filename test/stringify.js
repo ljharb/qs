@@ -888,6 +888,29 @@ test('stringify()', function (t) {
             s2t.end();
         });
 
+        st.test('a filter function gets the joined items before they are encoded', function (s2t) {
+            var values = [];
+            var upperCase = function (prefix, value) {
+                if (typeof value !== 'string') {
+                    return value;
+                }
+                values[values.length] = value;
+                return value.toUpperCase();
+            };
+            var identity = function (prefix, value) { return value; };
+
+            s2t.equal(qs.stringify({ a: ['b c'] }, { arrayFormat: 'comma', filter: upperCase }), 'a=B%20C', 'one item is encoded once');
+            s2t.equal(qs.stringify({ a: ['b c', 'd&e'] }, { arrayFormat: 'comma', filter: upperCase }), 'a=B%20C%2CD%26E', 'several items are encoded once');
+            s2t.deepEqual(values, ['b c', 'b c,d&e'], 'the filter gets unencoded values');
+            s2t.equal(
+                qs.stringify({ a: ['b,c', 'd e'] }, { arrayFormat: 'comma', filter: identity }),
+                'a=b%2Cc,d%20e',
+                'unchanged items keep a literal comma between them'
+            );
+
+            s2t.end();
+        });
+
         st.end();
     });
 
