@@ -2317,6 +2317,27 @@ test('parse()', function (t) {
             sst.end();
         });
 
+        st.test('empty segments do not count toward the parameter limit', function (sst) {
+            sst.deepEqual(qs.parse('&a=1&b=2', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a leading delimiter does not drop a parameter');
+            sst.deepEqual(qs.parse('a=1&&b=2&', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a doubled or trailing delimiter does not drop a parameter');
+            sst.deepEqual(qs.parse('&&&a=1', { parameterLimit: 1 }), { a: '1' }, 'many leading delimiters do not drop the only parameter');
+            sst.deepEqual(qs.parse(';a=1;;b=2', { delimiter: ';', parameterLimit: 2 }), { a: '1', b: '2' }, 'empty segments with a custom delimiter');
+            sst.deepEqual(qs.parse('&a=1;;b=2', { delimiter: /[&;]/, parameterLimit: 2 }), { a: '1', b: '2' }, 'empty segments with a RegExp delimiter');
+            sst.deepEqual(
+                qs.parse('a=1&b=2&', { parameterLimit: 2, throwOnLimitExceeded: true }),
+                { a: '1', b: '2' },
+                'a trailing delimiter does not throw'
+            );
+            sst['throws'](
+                function () {
+                    qs.parse('&a=1&b=2&c=3', { parameterLimit: 2, throwOnLimitExceeded: true });
+                },
+                new RangeError('Parameter limit exceeded. Only 2 parameters allowed.'),
+                'three parameters still throw, empty segments or not'
+            );
+            sst.end();
+        });
+
         st.test('allows unlimited parameters when parameterLimit set to Infinity', function (sst) {
             var result = qs.parse('a=1&b=2&c=3&d=4&e=5&f=6', { parameterLimit: Infinity });
             sst.deepEqual(result, { a: '1', b: '2', c: '3', d: '4', e: '5', f: '6' }, 'parses all parameters without truncation');
