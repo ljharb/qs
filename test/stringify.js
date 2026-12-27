@@ -583,6 +583,31 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('`indices: undefined` is treated as absent (#660)', function (st) {
+        st.equal(
+            qs.stringify({ a: ['b', 'c', 'd'] }, { indices: undefined }),
+            'a%5B0%5D=b&a%5B1%5D=c&a%5B2%5D=d',
+            '`indices: undefined` falls back to the default `indices` format'
+        );
+        st.equal(
+            qs.stringify({ a: ['b', 'c', 'd'] }, { encode: false, indices: undefined }),
+            'a[0]=b&a[1]=c&a[2]=d',
+            '`indices: undefined` matches the default without encoding'
+        );
+        st.equal(
+            qs.stringify({ a: ['b', 'c', 'd'] }, { indices: true }),
+            'a%5B0%5D=b&a%5B1%5D=c&a%5B2%5D=d',
+            '`indices: true` still selects `indices`'
+        );
+        st.equal(
+            qs.stringify({ a: ['b', 'c', 'd'] }, { arrayFormat: 'comma', indices: undefined }),
+            'a=b,c,d',
+            'an explicit `arrayFormat` still wins over `indices: undefined`'
+        );
+
+        st.end();
+    });
+
     t.test('omits object key/value pair when value is empty array', function (st) {
         st.equal(qs.stringify({ a: [], b: 'zz' }), 'b=zz');
 
