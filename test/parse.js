@@ -1824,6 +1824,46 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('returns null objects for a copied shared container', { skip: !hasProto }, function (st) {
+        var shared = { b: 'c' };
+        var decoder = function (str, defaultDecoder, charset, type) {
+            return type === 'value' && str === 'SHARED' ? shared : defaultDecoder(str, defaultDecoder, charset, type);
+        };
+
+        st.deepEqual(
+            qs.parse('a=SHARED', { decoder: decoder, plainObjects: true }),
+            { __proto__: null, a: { __proto__: null, b: 'c' } },
+            'a container a `decoder` returned is copied to a null object'
+        );
+        st.deepEqual(
+            qs.parse('a=SHARED', { allowSparse: true, decoder: decoder, plainObjects: true }),
+            { __proto__: null, a: { __proto__: null, b: 'c' } },
+            'so it is with `allowSparse`'
+        );
+        st.deepEqual(
+            qs.parse('a', { emptyValue: shared, plainObjects: true, strictEmptyHandling: true }),
+            { __proto__: null, a: { __proto__: null, b: 'c' } },
+            'and so is an `emptyValue` container'
+        );
+
+        var result = qs.parse('a=SHARED&a[hasOwnProperty]=d', { decoder: decoder, plainObjects: true });
+        st.deepEqual(
+            result,
+            { __proto__: null, a: { __proto__: null, b: 'c', hasOwnProperty: 'd' } },
+            'prototype keys land on a null object'
+        );
+        st.equal(result.a.constructor, undefined, 'the copy inherits nothing');
+        st.deepEqual(shared, { b: 'c' }, 'the container the decoder returned is unchanged');
+
+        st.equal(
+            Object.getPrototypeOf(qs.parse('a=SHARED', { decoder: decoder }).a),
+            Object.prototype,
+            'without plainObjects the copy is an ordinary object'
+        );
+
+        st.end();
+    });
+
     t.test('can parse with custom encoding', function (st) {
         st.deepEqual(qs.parse('%8c%a7=%91%e5%8d%e3%95%7b', {
             decoder: function (str) {
