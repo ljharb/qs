@@ -4329,6 +4329,12 @@ test('containers the caller supplies are not changed', function (t) {
         );
         st.deepEqual(over, { 0: '1', 1: '2', 2: '3' }, 'and is not changed');
 
+        var cyclic = { k: 'v' };
+        cyclic.self = cyclic;
+        var fromCycle = qs.parse('a[self]&a', { strictEmptyHandling: true, emptyValue: cyclic });
+        st.equal(fromCycle.a.self.self, fromCycle.a.self, 'a cyclic object merged into under the key its cycle runs through keeps the cycle');
+        st.deepEqual(Object.keys(cyclic), ['k', 'self'], 'and is not changed');
+
         st.end();
     });
 
@@ -4462,6 +4468,12 @@ test('containers the caller supplies are not changed', function (t) {
         st.equal(repeated.a[0].self, repeated.a[0], 'keeps its cycle');
         st.deepEqual(Object.keys(cyclic), ['k', 'self'], 'is not changed');
         st.equal(cyclic.self, cyclic, 'and keeps its own cycle');
+
+        var flat = qs.parse('a[self]=C&a=C', options);
+        st.deepEqual(Object.keys(flat.a), ['self', 'k'], 'a plain key merged into a value under the key the cycle runs through does not recurse');
+        st.equal(flat.a.self.self, flat.a.self, 'and keeps the cycle');
+        st.deepEqual(flat.a.self.k, ['v', 'v'], 'with one value added per merge');
+        st.deepEqual(Object.keys(qs.parse('a[self]=C&[a]=C', options).a), ['self', 'k'], 'as the bracket-wrapped spelling of that key does');
 
         st.end();
     });
