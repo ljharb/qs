@@ -161,6 +161,25 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('stringifies a nested empty key with brackets when allowDots is provided', function (st) {
+        st.equal(
+            qs.stringify({ a: { '': 1 } }, { allowDots: true }),
+            'a%5B%5D=1',
+            'a trailing dot would not parse back as an empty key'
+        );
+        st.equal(
+            qs.stringify({ a: { '': { b: 1 } } }, { allowDots: true }),
+            'a%5B%5D.b=1',
+            'a doubled dot would not parse back as an empty key'
+        );
+        st.deepEqual(
+            qs.parse(qs.stringify({ a: { '': { b: 1 } } }, { allowDots: true }), { allowDots: true }),
+            { a: [{ b: '1' }] },
+            'matches the non-allowDots output when parsed back'
+        );
+        st.end();
+    });
+
     t.test('encodes dot in key of object with a primitive value when encodeDotInKeys and allowDots is provided', function (st) {
         st.equal(
             qs.stringify(
