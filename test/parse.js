@@ -774,6 +774,91 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('stores a value in a container made by an earlier key', function (st) {
+        st.deepEqual(
+            qs.parse('a[b]=1&a[b][0]=2&a[b][2]=3&a[b][3]=4&a[b]c=5', { arrayLimit: 4 }),
+            { a: { b: { 0: '1', 1: '2', 2: '3', 3: '4', 4: '5' } } },
+            'an element stored in an array counts towards `arrayLimit`'
+        );
+
+        st.deepEqual(
+            qs.parse('a[0]=b&a[1]=c', { arrayLimit: 1.5 }),
+            { a: { 0: 'b', 1: 'c' } },
+            'an array that passes a fractional `arrayLimit` becomes an object'
+        );
+
+        st.deepEqual(
+            qs.parse('a[]=b&a[2]=c', { arrayLimit: NaN }),
+            { a: { 0: 'b', 2: 'c' } },
+            'a `NaN` `arrayLimit` allows no indices'
+        );
+
+        st.deepEqual(
+            qs.parse('a=b&a=c&a[2]=d', { parseArrays: false }),
+            { a: { 0: 'b', 1: 'c', 2: 'd' } },
+            'with `parseArrays: false`, an index turns combined duplicates into an object'
+        );
+
+        st.deepEqual(
+            qs.parse('a[0]=b&a[-1]=c'),
+            { a: { 0: 'b', '-1': 'c' } },
+            'a negative number is not an index'
+        );
+
+        st.deepEqual(
+            qs.parse('a=b&a=c&a[-1]=d', { parseArrays: false }),
+            { a: { 0: 'b', 1: 'c', '-1': 'd' } },
+            'with `parseArrays: false`, a negative number is not an index'
+        );
+
+        st.deepEqual(
+            qs.parse('a[b]=c&a=d', {
+                decoder: function (str) {
+                    return str === 'd' ? void undefined : str;
+                }
+            }),
+            { a: { b: 'c' } },
+            'an `undefined` value from a decoder leaves the container as it is'
+        );
+
+        var date = new Date(0);
+        st.deepEqual(
+            qs.parse('a=date&a[b]=c', {
+                decoder: function (str) {
+                    return str === 'date' ? date : str;
+                }
+            }),
+            { a: [date, { b: 'c' }] },
+            'a built-in object from a decoder is a value, not a container'
+        );
+        st.notOk('b' in date, 'the built-in object is unchanged');
+
+        var Foo = function Foo() {
+            this.b = {};
+        };
+        var calls = [];
+        var instance = new Foo();
+        var nested = instance.b;
+        Object.defineProperty(instance, 'b', {
+            enumerable: true,
+            get: function () {
+                calls[calls.length] = 'get';
+                return nested;
+            },
+            set: function () {
+                calls[calls.length] = 'set';
+            }
+        });
+        qs.parse('a=instance&a[b][c]=d', {
+            decoder: function (str) {
+                return str === 'instance' ? instance : str;
+            }
+        });
+        st.deepEqual(calls, ['get', 'set'], 'an accessor on a class instance from a decoder is read once and written once');
+
+        st.end();
+    });
+
     t.test('does not throw when a native prototype has an enumerable property', function (st) {
         st.intercept(Object.prototype, 'crash', { value: '' });
         st.intercept(Array.prototype, 'crash', { value: '' });
