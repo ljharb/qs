@@ -534,6 +534,26 @@ test('parse()', function (t) {
         st.end();
     });
 
+    t.test('preserveKeyText keeps text outside balanced bracket groups (#619)', function (st) {
+        var opts = { preserveKeyText: true };
+        st.deepEqual(qs.parse('a[b]extra=v', opts), { 'a[b]extra': 'v' });
+        st.deepEqual(qs.parse('a[b]mid[c]=v', opts), { 'a[b]mid[c]': 'v' });
+        st.deepEqual(qs.parse('a[b]x=1&a[b]y=2&a[b]=3', opts), { 'a[b]x': '1', 'a[b]y': '2', a: { b: '3' } });
+        st.deepEqual(qs.parse('[a]mid[b]=v', opts), { '[a]mid[b]': 'v' });
+        st.deepEqual(qs.parse('a.b[c]d=v', { allowDots: true, preserveKeyText: true }), { 'a.b[c]d': 'v' });
+        st.deepEqual(qs.parse('user.email.=v', { allowDots: true, preserveKeyText: true }), { 'user.email.': 'v' });
+        st.deepEqual(qs.parse('a%5Bb%5Dx=v', opts), { 'a[b]x': 'v' });
+        st.deepEqual(qs.parse('a[b][c]d=v', { depth: 1, preserveKeyText: true }), { a: { b: { '[c]d': 'v' } } });
+        st.deepEqual(qs.parse('a[b]x=v', { depth: 0, preserveKeyText: true }), { 'a[b]x': 'v' });
+        st.deepEqual(qs.parse('a[b][c]=v', opts), { a: { b: { c: 'v' } } });
+        st.deepEqual(qs.parse('a[b]constructor=v', opts), { 'a[b]constructor': 'v' });
+        st.deepEqual(qs.parse('a[b]tail=v', { depth: 1, strictDepth: true, preserveKeyText: true }), { 'a[b]tail': 'v' });
+        st.deepEqual(qs.parse('a[b]tail=v', { preserveKeyText: false }), { a: { b: 'v' } });
+        st.deepEqual(qs.parse('a[]x=1&a[]x[]=2', opts), { 'a[]x': '1', 'a[]x[]': '2' });
+        st.deepEqual(qs.parse('a[b]tail=1&a[b]tail=2', opts), { 'a[b]tail': ['1', '2'] });
+        st.end();
+    });
+
     t.test('currently moves the key/value split to a later `]=` when the first `=` comes before any bracket group', function (st) {
         characterizeParse(st, 'a=b[c]=d', undefined, { 'a=b': { c: 'd' } }, 'literal brackets after the first `=`');
         characterizeParse(st, 'a=%5Bx]=1', undefined, { 'a=': { x: '1' } }, 'a literal `]=` after encoded brackets');
