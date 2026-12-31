@@ -2371,6 +2371,13 @@ test('parse()', function (t) {
             sst.deepEqual(qs.parse('a=1\n\nb=2', { delimiter: /\n/m, parameterLimit: 2 }), { a: '1', b: '2' }, 'multiline');
             sst.deepEqual(qs.parse('a=1;;b=2', { delimiter: new RegExp('[;]', 'u'), parameterLimit: 2 }), { a: '1', b: '2' }, 'unicode');
             sst.deepEqual(qs.parse('a=1\n\nb=2', { delimiter: new RegExp('\\n', 's'), parameterLimit: 2 }), { a: '1', b: '2' }, 'dotAll');
+            var supportsUnicodeSets = false;
+            try {
+                supportsUnicodeSets = new RegExp('[;]', 'v').unicodeSets === true;
+            } catch (e) { /**/ }
+            if (supportsUnicodeSets) {
+                sst.deepEqual(qs.parse('a=1;;b=2', { delimiter: new RegExp('[[;]]', 'v'), parameterLimit: 2 }), { a: '1', b: '2' }, 'unicodeSets');
+            }
             sst.end();
         });
 
