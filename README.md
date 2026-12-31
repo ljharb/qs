@@ -49,6 +49,16 @@ assert.deepEqual(qs.parse('foo[bar]=baz'), {
 });
 ```
 
+By default, **qs** ignores text between or after balanced bracket groups. Set `preserveKeyText` to `true` to keep such keys as literal names instead. Adjacent groups still form nested paths. With `allowDots`, a literal key retains its original dots, including a trailing dot. The usual depth limit still applies.
+
+```javascript
+assert.deepEqual(qs.parse('a[b]x=1&a[b]y=2&a[b]=3', { preserveKeyText: true }), {
+    'a[b]x': '1',
+    'a[b]y': '2',
+    a: { b: '3' }
+});
+```
+
 When using the `plainObjects` option the parsed value is returned as a null object, created via `{ __proto__: null }` and as such you should be aware that prototype methods will not exist on it and a user may set those names to whatever value they like:
 
 ```javascript
