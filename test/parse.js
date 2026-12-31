@@ -548,6 +548,11 @@ test('parse()', function (t) {
         st.deepEqual(qs.parse('a[b][c]=v', opts), { a: { b: { c: 'v' } } });
         st.deepEqual(qs.parse('a[b]constructor=v', opts), { 'a[b]constructor': 'v' });
         st.deepEqual(qs.parse('a[b]tail=v', { depth: 1, strictDepth: true, preserveKeyText: true }), { 'a[b]tail': 'v' });
+        st['throws'](
+            function () { qs.parse('a[b][c]tail=v', { depth: 1, strictDepth: true, preserveKeyText: true }); },
+            RangeError,
+            'an extra bracket group still exceeds strictDepth even if text follows it'
+        );
         st.deepEqual(qs.parse('a[b]tail=v', { preserveKeyText: false }), { a: { b: 'v' } });
         st.deepEqual(qs.parse('a[]x=1&a[]x[]=2', opts), { 'a[]x': '1', 'a[]x[]': '2' });
         st.deepEqual(qs.parse('a[b]tail=1&a[b]tail=2', opts), { 'a[b]tail': ['1', '2'] });
