@@ -2329,6 +2329,65 @@ test('parse()', function (t) {
             sst.end();
         });
 
+        st.test('does not count empty segments toward the parameter limit', function (sst) {
+            sst.deepEqual(qs.parse('&a=1&b=2', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a leading delimiter does not take a slot');
+            sst.deepEqual(qs.parse('a=1&&b=2', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a repeated delimiter does not take a slot');
+            sst.deepEqual(qs.parse('a=1&b=2&', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a trailing delimiter does not take a slot');
+            sst.end();
+        });
+
+        st.test('does not count empty segments toward the limit that throws', function (sst) {
+            sst.deepEqual(qs.parse('&a=1&&b=2&', { parameterLimit: 2, throwOnLimitExceeded: true }), { a: '1', b: '2' }, 'empty segments are not parameters');
+            sst.end();
+        });
+
+        st.test('still counts parameters past the limit when empty segments are present', function (sst) {
+            sst.deepEqual(qs.parse('&a=1&&b=2&c=3', { parameterLimit: 2 }), { a: '1', b: '2' }, 'a third parameter is still dropped');
+            sst['throws'](
+                function () {
+                    qs.parse('&a=1&&b=2&c=3', { parameterLimit: 2, throwOnLimitExceeded: true });
+                },
+                new RangeError('Parameter limit exceeded. Only 2 parameters allowed.'),
+                'a third parameter still throws'
+            );
+            sst.end();
+        });
+
+        st.test('does not count empty segments toward the default parameter limit', function (sst) {
+            var empties = new Array(1001).join('&');
+            sst.deepEqual(qs.parse(empties + 'a=1'), { a: '1' }, 'a parameter after 1000 empty segments is still parsed');
+            sst.end();
+        });
+
+        st.test('does not count empty segments toward the parameter limit with an alternative delimiter', function (sst) {
+            sst.deepEqual(qs.parse(';a=1;;b=2;', { delimiter: ';', parameterLimit: 2 }), { a: '1', b: '2' }, 'string delimiter');
+            sst.deepEqual(qs.parse('a=1;;b=2;', { delimiter: /[;,] */, parameterLimit: 2 }), { a: '1', b: '2' }, 'RegExp delimiter');
+            sst.end();
+        });
+
+        st.test('keeps a RegExp delimiter flags when scanning for it', function (sst) {
+            sst.deepEqual(qs.parse('a=1XXb=2', { delimiter: /x/i, parameterLimit: 2 }), { a: '1', b: '2' }, 'case-insensitive');
+            sst.deepEqual(qs.parse('a=1;;b=2', { delimiter: new RegExp(';', 'y'), parameterLimit: 2 }), { a: '1', b: '2' }, 'sticky');
+            sst.deepEqual(qs.parse('a=1\n\nb=2', { delimiter: /\n/m, parameterLimit: 2 }), { a: '1', b: '2' }, 'multiline');
+            sst.deepEqual(qs.parse('a=1;;b=2', { delimiter: new RegExp('[;]', 'u'), parameterLimit: 2 }), { a: '1', b: '2' }, 'unicode');
+            sst.deepEqual(qs.parse('a=1\n\nb=2', { delimiter: new RegExp('\\n', 's'), parameterLimit: 2 }), { a: '1', b: '2' }, 'dotAll');
+            var supportsUnicodeSets = false;
+            try {
+                supportsUnicodeSets = new RegExp('[;]', 'v').unicodeSets === true;
+            } catch (e) { /**/ }
+            if (supportsUnicodeSets) {
+                sst.deepEqual(qs.parse('a=1;;b=2', { delimiter: new RegExp('[[;]]', 'v'), parameterLimit: 2 }), { a: '1', b: '2' }, 'unicodeSets');
+            }
+            sst.end();
+        });
+
+        st.test('parses without a limit exactly as before', function (sst) {
+            sst.deepEqual(qs.parse('&a=1&&b=2&'), { a: '1', b: '2' }, 'the default limit ignores empty segments');
+            sst.deepEqual(qs.parse('&a=1&&b=2&', { parameterLimit: Infinity }), { a: '1', b: '2' }, 'Infinity ignores empty segments');
+            sst.deepEqual(qs.parse('ab', { delimiter: '', parameterLimit: 2 }), { a: '', b: '' }, 'an empty string delimiter splits every character');
+            sst.end();
+        });
+
         st.end();
     });
 
