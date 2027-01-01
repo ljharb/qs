@@ -2355,13 +2355,30 @@ test('stringify()', function (t) {
         st.end();
     });
 
-    t.test('strictNullHandling works with null serializeDate', function (st) {
+    t.test('null handling works with null serializeDate', function (st) {
         var serializeDate = function () {
             return null;
         };
         var options = { strictNullHandling: true, serializeDate: serializeDate };
         var date = new Date();
         st.equal(qs.stringify({ key: date }, options), 'key');
+        st.equal(qs.stringify({ key: date }, { skipNulls: true, serializeDate: serializeDate }), '', 'skipNulls omits the serialized null');
+        st.end();
+    });
+
+    t.test('skips empty values returned by a filter', function (st) {
+        var filter = function (prefix, value) {
+            return value === 'all' ? null : value;
+        };
+        var obj = { page: 1, category: 'all', facets: { color: 'all' } };
+        st.equal(qs.stringify(obj, { filter: filter, skipNulls: true }), 'page=1', 'top-level and nested nulls');
+        st.equal(qs.stringify(obj, { filter: filter }), 'page=1&category=&facets%5Bcolor%5D=', 'no skipping by default');
+        st.equal(qs.stringify({ a: 'all' }, { filter: filter, skipNulls: true, strictNullHandling: true }), '', 'skipping takes precedence');
+
+        var trim = function (prefix, value) {
+            return typeof value === 'string' ? value.trim() : value;
+        };
+        st.equal(qs.stringify({ q: ' ', page: 1 }, { filter: trim, skipEmpty: true, emptyValue: '' }), 'page=1', 'a custom emptyValue');
         st.end();
     });
 
