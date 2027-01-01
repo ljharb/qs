@@ -1951,6 +1951,47 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('encodes each part of a key as it encodes the whole key', function (st) {
+        var input = {
+            'a b[c]%.d': { 'é(~)*': [{ '\uD83D\uDE00': 1, '': [2, null] }, [], ['x y']] },
+            '\uD83D': { '\uDE00': 'lone surrogates', 'e+f': new Date(0) }
+        };
+        // a custom encoder is given the whole key
+        var wholeKeyEncoder = function (str, defaultEncoder, charset, type, format) {
+            return defaultEncoder(str, defaultEncoder, charset, type, format);
+        };
+
+        st.equal(
+            qs.stringify({ 'a b': [{ 'c[d]': 'é' }, { '\uD83D': 1 }] }),
+            'a%20b%5B0%5D%5Bc%5Bd%5D%5D=%C3%A9&a%20b%5B1%5D%5B%EF%BF%BD%5D=1'
+        );
+
+        forEach(['indices', 'brackets', 'repeat', 'comma'], function (arrayFormat) {
+            forEach(['RFC1738', 'RFC3986', 'WHATWG'], function (format) {
+                forEach(['utf-8', 'iso-8859-1'], function (charset) {
+                    forEach([
+                        {},
+                        { allowDots: true },
+                        { allowDots: true, encodeDotInKeys: true },
+                        { encodeBracketsInKeys: true },
+                        { allowEmptyArrays: true, strictNullHandling: true },
+                        { commaRoundTrip: true }
+                    ], function (extra) {
+                        var options = { arrayFormat: arrayFormat, charset: charset, format: format };
+                        forEach(Object.keys(extra), function (name) {
+                            options[name] = extra[name];
+                        });
+                        var actual = qs.stringify(input, options);
+                        options.encoder = wholeKeyEncoder;
+                        st.equal(actual, qs.stringify(input, options), inspect(options));
+                    });
+                });
+            });
+        });
+
+        st.end();
+    });
+
     t.test('can use custom encoder for a buffer object', { skip: typeof Buffer === 'undefined' }, function (st) {
         st.equal(qs.stringify({ a: SaferBuffer.from([1]) }, {
             encoder: function (buffer) {
