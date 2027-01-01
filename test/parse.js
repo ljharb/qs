@@ -2329,6 +2329,19 @@ test('parse()', function (t) {
             sst.end();
         });
 
+        st.test('uses the default when parameterLimit is NaN', function (sst) {
+            sst.deepEqual(qs.parse('a=1&b=2', { parameterLimit: NaN }), { a: '1', b: '2' }, 'keeps parameters within the default limit');
+
+            sst['throws'](
+                function () {
+                    qs.parse(new Array(1002).join('&a').slice(1), { parameterLimit: NaN, throwOnLimitExceeded: true });
+                },
+                new RangeError('Parameter limit exceeded. Only 1000 parameters allowed.'),
+                'throws past the default limit'
+            );
+            sst.end();
+        });
+
         st.end();
     });
 
@@ -2336,6 +2349,26 @@ test('parse()', function (t) {
         st.test('does not throw error when array is within limit', function (sst) {
             var result = qs.parse('a[]=1&a[]=2&a[]=3', { arrayLimit: 5, throwOnLimitExceeded: true });
             sst.deepEqual(result, { a: ['1', '2', '3'] }, 'parses array without errors');
+            sst.end();
+        });
+
+        st.test('uses the default when arrayLimit is NaN', function (sst) {
+            var options = { arrayLimit: NaN, comma: true, throwOnLimitExceeded: true };
+
+            forEach({
+                brackets: new Array(22).join('&a[]=1').slice(1),
+                comma: 'a=' + new Array(22).join(',1').slice(1),
+                duplicates: new Array(22).join('&a=1').slice(1),
+                indices: 'a[20]=1'
+            }, function (input, name) {
+                sst['throws'](
+                    function () { qs.parse(input, options); },
+                    new RangeError('Array limit exceeded. Only 20 elements allowed in an array.'),
+                    name + ': throws past the default limit'
+                );
+            });
+
+            sst.deepEqual(qs.parse('a[1]=b', { arrayLimit: NaN }), { a: ['b'] }, 'an index within the default limit makes an array');
             sst.end();
         });
 
@@ -3769,6 +3802,19 @@ test('qs strictDepth option - non-throw cases', function (t) {
                 var result = qs.parse('a[b]=c', { depth: 1, strictDepth: true });
                 st.deepEqual(result, { a: { b: 'c' } }, 'parses correctly');
             }
+        );
+        st.end();
+    });
+
+    t.test('uses the default depth when depth is NaN', function (st) {
+        st.deepEqual(
+            qs.parse('a[b][c][d][e][f][g]=h', { depth: NaN }),
+            { a: { b: { c: { d: { e: { f: { '[g]': 'h' } } } } } } },
+            'nests up to the default depth'
+        );
+        st.doesNotThrow(
+            function () { qs.parse('a[b]=c', { depth: NaN, strictDepth: true }); },
+            'does not throw within the default depth'
         );
         st.end();
     });
