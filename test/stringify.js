@@ -718,6 +718,43 @@ test('stringify()', function (t) {
         st.end();
     });
 
+    t.test('`arrayFormat: comma` omits the array entries that `skipNulls` or `skipEmpty` skips', function (st) {
+        var comma = { arrayFormat: 'comma', encode: false, skipNulls: true };
+
+        st.equal(qs.stringify({ a: [null, 'b'] }, comma), 'a=b', 'leading null');
+        st.equal(qs.stringify({ a: ['a', null, 'b'] }, comma), 'a=a,b', 'null in the middle');
+        st.equal(qs.stringify({ a: ['a', null] }, comma), 'a=a', 'trailing null');
+        st.equal(qs.stringify({ a: [null, null], b: 'c' }, comma), 'b=c', 'only nulls: the key is omitted');
+        st.equal(qs.stringify({ a: ['', null, 'b'] }, comma), 'a=,b', 'an empty string is kept');
+        st.equal(
+            qs.stringify({ a: [null, 'b,c', 'd'] }, { arrayFormat: 'comma', skipNulls: true }),
+            'a=b%2Cc,d',
+            'with encoding'
+        );
+        st.equal(
+            qs.stringify({ a: [null, 'b'] }, { arrayFormat: 'comma', commaRoundTrip: true, encode: false, skipNulls: true }),
+            'a[]=b',
+            'commaRoundTrip marks an array left with one entry'
+        );
+        st.equal(
+            qs.stringify({ a: [null] }, { allowEmptyArrays: true, arrayFormat: 'comma', encode: false, skipNulls: true }),
+            '',
+            'an array of only nulls is not an empty array'
+        );
+        st.equal(
+            qs.stringify({ a: ['x', null, 'b'] }, { arrayFormat: 'comma', emptyValue: 'x', encode: false, skipEmpty: true }),
+            'a=,b',
+            'skipEmpty skips `emptyValue`, not null'
+        );
+        st.equal(qs.stringify({ a: ['a', null, 'b'] }, { arrayFormat: 'comma', encode: false }), 'a=a,,b', 'without the option, null is kept');
+
+        var input = { a: ['a', null, 'b'] };
+        qs.stringify(input, comma);
+        st.deepEqual(input, { a: ['a', null, 'b'] }, 'the input is not mutated');
+
+        st.end();
+    });
+
     t.test('allowEmptyArrays only short-circuits arrays with no own keys', function (st) {
         st.equal(
             qs.stringify({ a: [] }, { allowEmptyArrays: true }),
