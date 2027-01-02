@@ -4445,6 +4445,57 @@ test('containers the caller supplies are not changed', function (t) {
         );
         st.deepEqual(namedOver, { 0: '1', 1: '2', 2: '3', n: 'y' }, 'and the named overflow object is not changed');
 
+        st.deepEqual(
+            qs.parse('b=v&[b]=Q', decodeTo({ Q: named })),
+            { b: { 0: 'v', 25: 'x', n: 'y' } },
+            'a named overflow object merged onto a primitive keeps its named keys'
+        );
+        st.deepEqual(
+            qs.parse('b=v&[b]=Q&b[25]=z', decodeTo({ Q: named })),
+            { b: { 0: 'v', 25: ['x', 'z'], n: 'y' } },
+            'the result keeps merging like an object'
+        );
+        st.deepEqual(
+            qs.parse('b=v&[b]=Q', decodeTo({ Q: namedOver })),
+            { b: { 0: 'v', 1: '1', 2: '2', 3: '3', n: 'y' } },
+            'a named overflow object with index 0 shifts its numeric keys and keeps its named keys'
+        );
+        st.deepEqual(
+            qs.parse('b=v&[b]=Q&b[0]=z', decodeTo({ Q: namedOver })),
+            { b: { 0: ['v', 'z'], 1: '1', 2: '2', 3: '3', n: 'y' } },
+            'a shifted named overflow object keeps merging like an object'
+        );
+        var namedProto = qs.parse('a[25]=x&a[n]=y').a;
+        Object.defineProperty(namedProto, '__proto__', {
+            configurable: true,
+            enumerable: true,
+            value: 'y',
+            writable: true
+        });
+        var mergedProto = qs.parse('b=v&[b]=Q', decodeTo({ Q: namedProto }));
+        st.equal(Object.getPrototypeOf(mergedProto.b), Object.prototype, 'a named overflow `__proto__` key does not change the prototype');
+        st.equal(Object.prototype.hasOwnProperty.call(mergedProto.b, '__proto__'), true, 'a named overflow `__proto__` key is kept as an own property');
+        st.equal(Object.getOwnPropertyDescriptor(mergedProto.b, '__proto__').value, 'y', 'with its original value');
+        st.deepEqual(
+            qs.parse('b=v&b=Q', decodeTo({ Q: named })),
+            { b: ['v', { 25: 'x', n: 'y' }] },
+            'combining a primitive with a named overflow object does not flatten it'
+        );
+        var named2 = qs.parse('a[25]=p&a[n]=q').a;
+        st.deepEqual(
+            qs.parse('b=Q1&b=Q2', decodeTo({ Q1: named, Q2: named2 })),
+            { b: { 25: 'x', 26: { 25: 'p', n: 'q' }, n: 'y' } },
+            'combining two named overflow objects appends the second instead of flattening it'
+        );
+        st.deepEqual(
+            qs.parse('b=1,2,3&b=Q', decodeTo({ Q: named }, { comma: true, arrayLimit: 1 })),
+            { b: { 0: '1', 1: '2', 2: '3', 3: { 25: 'x', n: 'y' } } },
+            'combining an array overflow object with a named overflow object appends the second'
+        );
+        st.deepEqual(named, { 25: 'x', n: 'y' }, 'the first named overflow object is still not changed');
+        st.deepEqual(named2, { 25: 'p', n: 'q' }, 'the second named overflow object is not changed');
+        st.deepEqual(namedOver, { 0: '1', 1: '2', 2: '3', n: 'y' }, 'the named overflow object with index 0 is still not changed');
+
         st.end();
     });
 
